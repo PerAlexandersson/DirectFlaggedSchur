@@ -1,0 +1,30 @@
+name = "DirectFlaggedSchur"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["DirectFlaggedSchur"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.35.0"
+
+[[require]]
+name = "RealRooted"
+git = "https://github.com/PerAlexandersson/RealRooted.git"
+rev = "a001947d42446a47bccbc7f8e48e254d7224f073"
+
+[[require]]
+name = "LeanLGV"
+git = "https://github.com/PerAlexandersson/LeanLGV.git"
+rev = "18854ce943d2e094c7af2655f4dc8b07beba9ff6"
+
+[[lean_lib]]
+name = "DirectFlaggedSchur"
+leanOptions = { autoImplicit = false, warningAsError = true }
