@@ -24,6 +24,8 @@ run_cmd do
       ``FlaggedSkewSchur.weakFlagTheorem_of_weighted_slices,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
+      ``FlaggedSkewSchur.LocalBlock.shift, ``FlaggedSkewSchur.switch_excess,
+      ``FlaggedSkewSchur.restricted_square,
       ``FlaggedSkewSchur.normalization_of_exchange_and_slices] do
     let axioms ← collectAxioms decl
     let unexpected := axioms.filter fun a => !(allowed.contains a)

@@ -47,10 +47,11 @@ column inequalities. This identifies the support with sums of column
 contents. We prove exchange first for one column and then for a family.
 
 The theorem `weakFlagTheorem_of_weighted_slices` leaves one input,
-the quadratic bound for the weighted letter slices. The restricted
-switch inequality and the marked cut induction are still open.
+the quadratic bound for the weighted letter slices. The marked cut
+induction, including the one-letter case, column factorization and
+the application to the retained ranks, is still open.
 
-We prove two ingredients of that induction.
+We prove three ingredients of that induction.
 
 * [Vacancy](DirectFlaggedSchur/Vacancy.lean) gives a tight set of letters
   when every placement fills a specified column.
@@ -59,6 +60,12 @@ We prove two ingredients of that induction.
   and solve a weighted graph Laplacian on the upper vertices in
   [Poisson](DirectFlaggedSchur/Poisson.lean). This step assumes that
   upper vertices are connected through shared middle neighbors.
+* [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean) proves
+  `restricted_square` for three finite ranks. We assume positive endpoint
+  masses, the incidence and connectivity conditions and the two local
+  orthogonal tests. The switch preserves the product of incidence weights
+  at fixed endpoints. After solving for vertex potentials, we express
+  the excess of the local forms over the glued form as a sum of squares.
 
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
@@ -67,7 +74,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has fifteen Lean library modules, including the root.
+The package now has eighteen Lean library modules, including the root.
 
 ## Sources and credits
 
