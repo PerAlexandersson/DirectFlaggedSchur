@@ -18,6 +18,10 @@ run_cmd do
       ``FlaggedSkewSchur.normalization_of_direct_slices, ``FlaggedSkewSchur.rowCost_eq_zero_iff,
       ``FlaggedSkewSchur.flaggedTableaux_filter, ``FlaggedSkewSchur.tableauCost_eq_zero_iff,
       ``FlaggedSkewSchur.tendsto_directPolynomial_coeff,
+      ``FlaggedSkewSchur.mem_support_iff_tableau, ``FlaggedSkewSchur.sort_rows_lt,
+      ``FlaggedSkewSchur.column_exchange, ``FlaggedSkewSchur.family_exchange,
+      ``FlaggedSkewSchur.mem_support_iff_columns, ``FlaggedSkewSchur.flagged_support_exchange,
+      ``FlaggedSkewSchur.weakFlagTheorem_of_weighted_slices,
       ``FlaggedSkewSchur.normalization_of_exchange_and_slices] do
     let axioms ← collectAxioms decl
     let unexpected := axioms.filter fun a => !(allowed.contains a)

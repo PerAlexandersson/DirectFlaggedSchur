@@ -40,20 +40,24 @@ both row flags. The theorem `tendsto_directPolynomial_coeff` proves
 coefficientwise convergence, including the empty shape and the one-letter
 alphabet.
 
-The theorem `normalization_of_exchange_and_slices` now needs two inputs.
+We prove support exchange in [Columns](DirectFlaggedSchur/Columns.lean).
+A tableau gives a set of letters for each column. Conversely, after we
+fill columns independently, sorting each row preserves the strict
+column inequalities. This identifies the support with sums of column
+contents. We prove exchange first for one column and then for a family.
 
-- Exchange for the support of the flagged polynomial.
-- The quadratic bound for the weighted letter slices, via the restricted
-  switch inequality and the marked cut induction.
+The theorem `weakFlagTheorem_of_weighted_slices` leaves one input,
+the quadratic bound for the weighted letter slices. The restricted
+switch inequality and the marked cut induction are still open.
 
-The audit checks the transitive axioms of the reductions and convergence
-lemmas. It also rejects imports of the earlier proof modules and checks
+The audit checks the transitive axioms of the reductions, exchange
+and convergence lemmas. It also rejects imports of the earlier proof modules and checks
 that the padded theorem is absent from the imported environment.
 
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has five Lean library modules, including the root.
+The package now has twelve Lean library modules, including the root.
 
 ## Sources and credits
 
