@@ -66,7 +66,13 @@ We prove six ingredients of that induction.
   diagram. With one available letter, a filling exists precisely when
   the remaining cells occupy distinct columns. We count the possible
   second deletions at a repeated corner and handle each column excess.
-  Connecting these counts to the general weighted induction remains open.
+  In [MarkedSingle](DirectFlaggedSchur/MarkedSingle.lean) we identify
+  the one-letter counts with the general weighted matrix and prove
+  `markedBound_single`, the base case of `WeightedMarkedTheorem`.
+  [WeightedSupport](DirectFlaggedSchur/WeightedSupport.lean) shows that
+  positive filling sums detect feasible content. In [LetterSlice](DirectFlaggedSchur/LetterSlice.lean)
+  we restrict the marked bound to pairs of ordinary letters and allow
+  a common positive scalar.
 * [SwitchPotential](DirectFlaggedSchur/SwitchPotential.lean) solves the
   middle and upper vertex equations. We eliminate the middle variables
   and solve a weighted graph Laplacian on the upper vertices in
@@ -92,7 +98,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has thirty Lean library modules, including the root.
+The package now has thirty-six Lean library modules, including the root.
 
 ## Sources and credits
 

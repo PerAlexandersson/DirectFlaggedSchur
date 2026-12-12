@@ -13,6 +13,9 @@ public import DirectFlaggedSchur.RestrictedSquare
 public import DirectFlaggedSchur.LocalRestriction
 public import DirectFlaggedSchur.OneLetterBounds
 public import DirectFlaggedSchur.SingleLetter
+public import DirectFlaggedSchur.MarkedSingle
+public import DirectFlaggedSchur.MarkedSymm
+public import DirectFlaggedSchur.LetterSlice
 public import DirectFlaggedSchur.StripObstruction
 
 public section
