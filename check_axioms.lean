@@ -1,4 +1,7 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.RankUp
+import DirectFlaggedSchur.RankDown
+import DirectFlaggedSchur.ExtremeColumn
 import DirectFlaggedSchur.CellColumns
 import DirectFlaggedSchur.PlacementMono
 import DirectFlaggedSchur.RightCapacity
@@ -55,6 +58,10 @@ run_cmd do
       ``FlaggedSkewSchur.Fits.mono, ``FlaggedSkewSchur.right_capacity,
       ``FlaggedSkewSchur.cutEntry_eq_zero_of_not_retained,
       ``FlaggedSkewSchur.markedMatrix_retained,
+      ``FlaggedSkewSchur.exists_tall_outer, ``FlaggedSkewSchur.exists_tall_inner,
+      ``FlaggedSkewSchur.Retained.erase, ``FlaggedSkewSchur.Retained.insert,
+      ``FlaggedSkewSchur.lower_neighbor, ``FlaggedSkewSchur.upper_neighbor,
+      ``FlaggedSkewSchur.markedMatrix_cutRank, ``FlaggedSkewSchur.cutRank_nonempty,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,

@@ -19,6 +19,7 @@ public import DirectFlaggedSchur.LetterSlice
 public import DirectFlaggedSchur.CellCoefficients
 public import DirectFlaggedSchur.MarkedCut
 public import DirectFlaggedSchur.CutSupport
+public import DirectFlaggedSchur.RankEmpty
 public import DirectFlaggedSchur.StripObstruction
 
 public section
