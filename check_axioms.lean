@@ -1,4 +1,7 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.PartialPullback
+import DirectFlaggedSchur.UnionFillings
+import DirectFlaggedSchur.ShortComparison
 import DirectFlaggedSchur.ColumnFillings
 import DirectFlaggedSchur.IncidencePos
 import DirectFlaggedSchur.StripMaximum
@@ -87,6 +90,14 @@ run_cmd do
       ``FlaggedSkewSchur.compress_columns, ``FlaggedSkewSchur.newlyExposed_colCorner,
       ``FlaggedSkewSchur.fillingSum_colMap, ``FlaggedSkewSchur.markedMatrix_colMap,
       ``FlaggedSkewSchur.markedBound_filter_columns,
+      ``FlaggedSkewSchur.Tight.tall_degree, ``FlaggedSkewSchur.tight_filling,
+      ``FlaggedSkewSchur.tall_below_of_le, ``FlaggedSkewSchur.tall_above_of_le,
+      ``FlaggedSkewSchur.semistandard_union_iff, ``FlaggedSkewSchur.fillWeight_union,
+      ``FlaggedSkewSchur.split_counts, ``FlaggedSkewSchur.fillingSum_split,
+      ``FlaggedSkewSchur.marked_support, ``FlaggedSkewSchur.split_repeat,
+      ``FlaggedSkewSchur.reverse_cauchy_schwarz_of_partial_pullback,
+      ``FlaggedSkewSchur.markedMatrix_split, ``FlaggedSkewSchur.markedBound_of_tight,
+      ``FlaggedSkewSchur.weightedMarked_of_localCut, ``FlaggedSkewSchur.weakFlagTheorem_of_localCut,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,

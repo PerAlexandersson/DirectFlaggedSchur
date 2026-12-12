@@ -53,10 +53,10 @@ in [RowEquiv](DirectFlaggedSchur/RowEquiv.lean). At each cut, a row that
 must be full contributes a common factor and an inverse factor for every
 cell in the prefix. This gives the coefficient identity in
 [CellCoefficients](DirectFlaggedSchur/CellCoefficients.lean).
-The open step is the marked bound for larger alphabets, including
-column factorization and the application to the retained ranks.
+The open step is the comparison with the two smaller marked matrices
+at each last-letter cut.
 
-We prove seven ingredients of that induction.
+The induction uses the following results.
 
 * [Vacancy](DirectFlaggedSchur/Vacancy.lean) gives a tight set of letters
   when every placement fills a specified column.
@@ -83,8 +83,7 @@ We prove seven ingredients of that induction.
   occupies a horizontal strip after the reserved cells are removed.
   The earlier content fixes the prefix size up to the number of earlier
   letter requests and inner marks. This gives three consecutive ranks,
-  including repeated marks in either orientation. Restricting the cut
-  to feasible prefixes and applying the local bounds remains open.
+  including repeated marks in either orientation.
 * [SwitchPotential](DirectFlaggedSchur/SwitchPotential.lean) solves the
   middle and upper vertex equations. We eliminate the middle variables
   and solve a weighted graph Laplacian on the upper vertices in
@@ -130,11 +129,23 @@ inequality on these ranks, using the switch that permutes the intermediate
 prefixes. For cuts without a tight split, we still need the two local block
 tests and the corresponding quadratic expansion. In the tight case, we
 have the column counts in [TightContent](DirectFlaggedSchur/TightContent.lean)
-and still need the matrix factorization.
+and the full matrix factorization below.
 
 [ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean) lets us apply the
 induction hypothesis to any subfamily of columns. Closing the gaps in
 their indices preserves the whole matrix, including repeated corners.
+
+In [SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean) we factor out the
+weighted filling count of the short columns and restrict the remaining
+requests to the tall diagram. We check the row inequalities between
+columns of the two kinds and prove that any extra newly exposed corner
+has zero contribution.
+
+[CutInduction](DirectFlaggedSchur/CutInduction.lean) combines the one-letter
+case, the factorization and the square inequality. The conditional theorem
+`weakFlagTheorem_of_localCut` requires only `LocalCutComparison`. This is
+the quadratic expansion and the two local block tests at a last-letter
+cut. The induction already provides both smaller marked bounds.
 
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
@@ -143,7 +154,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has ninety Lean library modules, including the root.
+The package now has 104 Lean library modules, including the root.
 
 ## Sources and credits
 

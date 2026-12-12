@@ -25,6 +25,7 @@ public import DirectFlaggedSchur.TopConnected
 public import DirectFlaggedSchur.CutSquare
 public import DirectFlaggedSchur.TightContent
 public import DirectFlaggedSchur.ColumnMatrix
+public import DirectFlaggedSchur.CutInduction
 public import DirectFlaggedSchur.StripObstruction
 
 public section
@@ -54,5 +55,9 @@ theorem weakFlagTheorem_of_marked (h : WeightedMarkedTheorem) : WeakFlagTheorem 
   apply weakFlagTheorem_of_weighted_slices
   intro m n hn lam mu a b hl hm _ ha hb _ hab _ β hβ
   exact Eventually.of_forall fun N ↦ direct_slices_of_marked h lam mu a b hn hl hm ha hb hab N β hβ
+
+/-- The direct argument reduces to the two local blocks and their expansion. -/
+theorem weakFlagTheorem_of_localCut (h : LocalCutComparison) : WeakFlagTheorem :=
+  weakFlagTheorem_of_marked (weightedMarked_of_localCut h)
 
 end FlaggedSkewSchur
