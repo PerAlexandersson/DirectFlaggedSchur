@@ -11,6 +11,8 @@ public import DirectFlaggedSchur.Vacancy
 public import DirectFlaggedSchur.SwitchPotential
 public import DirectFlaggedSchur.RestrictedSquare
 public import DirectFlaggedSchur.LocalRestriction
+public import DirectFlaggedSchur.OneLetterBounds
+public import DirectFlaggedSchur.StripObstruction
 
 public section
 

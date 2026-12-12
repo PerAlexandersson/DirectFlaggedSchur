@@ -51,10 +51,17 @@ the quadratic bound for the weighted letter slices. The marked cut
 induction, including the one-letter case, column factorization and
 the application to the retained ranks, is still open.
 
-We prove four ingredients of that induction.
+We prove six ingredients of that induction.
 
 * [Vacancy](DirectFlaggedSchur/Vacancy.lean) gives a tight set of letters
   when every placement fills a specified column.
+* [StripObstruction](DirectFlaggedSchur/StripObstruction.lean) treats an
+  obstruction to moving the last-letter strip. If taking a cell from
+  a tallest unselected column prevents the earlier letters from fitting,
+  we obtain a tight set containing the last letter and a short column.
+* [OneLetterBounds](DirectFlaggedSchur/OneLetterBounds.lean) proves the
+  matrix inequalities for the three nonzero cases of the one-letter
+  argument. Identifying the marked counts with these matrices remains open.
 * [SwitchPotential](DirectFlaggedSchur/SwitchPotential.lean) solves the
   middle and upper vertex equations. We eliminate the middle variables
   and solve a weighted graph Laplacian on the upper vertices in
@@ -80,7 +87,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has twenty Lean library modules, including the root.
+The package now has twenty-two Lean library modules, including the root.
 
 ## Sources and credits
 
