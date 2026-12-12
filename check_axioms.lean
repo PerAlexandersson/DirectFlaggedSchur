@@ -1,4 +1,5 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.IncidencePos
 import DirectFlaggedSchur.StripMaximum
 import DirectFlaggedSchur.StripHeights
 import DirectFlaggedSchur.StripCorners
@@ -78,6 +79,10 @@ run_cmd do
       ``FlaggedSkewSchur.strip_erase_fits_or_tight, ``FlaggedSkewSchur.outer_of_omitted,
       ``FlaggedSkewSchur.inner_of_selected, ``FlaggedSkewSchur.selected_injective,
       ``FlaggedSkewSchur.top_exchange, ``FlaggedSkewSchur.top_connected,
+      ``FlaggedSkewSchur.rankSwitch_apply_of_two,
+      ``FlaggedSkewSchur.rankSwitch_eq_refl_of_unique, ``FlaggedSkewSchur.edge_switch,
+      ``FlaggedSkewSchur.cutWeight_pos, ``FlaggedSkewSchur.markedBound_of_cut,
+      ``FlaggedSkewSchur.tight_content,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,

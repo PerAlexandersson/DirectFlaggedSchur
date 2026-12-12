@@ -125,6 +125,13 @@ prefix. Either the upper two ranks are connected or a tight set of
 letters saturates a nonempty short column. This includes the case of
 zero copies of the final letter.
 
+In [CutSquare](DirectFlaggedSchur/CutSquare.lean) we apply the square
+inequality on these ranks, using the switch that permutes the intermediate
+prefixes. For cuts without a tight split, we still need the two local block
+tests and the corresponding quadratic expansion. In the tight case, we
+have the column counts in [TightContent](DirectFlaggedSchur/TightContent.lean)
+and still need the matrix factorization.
+
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
 that the padded theorem is absent from the imported environment.
@@ -132,7 +139,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has eighty Lean library modules, including the root.
+The package now has eighty-five Lean library modules, including the root.
 
 ## Sources and credits
 
