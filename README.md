@@ -56,7 +56,7 @@ cell in the prefix. This gives the coefficient identity in
 The open step is the marked bound for larger alphabets, including
 column factorization and the application to the retained ranks.
 
-We prove six ingredients of that induction.
+We prove seven ingredients of that induction.
 
 * [Vacancy](DirectFlaggedSchur/Vacancy.lean) gives a tight set of letters
   when every placement fills a specified column.
@@ -78,6 +78,13 @@ We prove six ingredients of that induction.
   positive filling sums detect feasible content. In [LetterSlice](DirectFlaggedSchur/LetterSlice.lean)
   we restrict the marked bound to pairs of ordinary letters and allow
   a common positive scalar.
+* [MarkedCut](DirectFlaggedSchur/MarkedCut.lean) splits every matrix
+  entry at the last letter. A prefix is an order ideal. The last letter
+  occupies a horizontal strip after the reserved cells are removed.
+  The earlier content fixes the prefix size up to the number of earlier
+  letter requests and inner marks. This gives three consecutive ranks,
+  including repeated marks in either orientation. Restricting the cut
+  to feasible prefixes and applying the local bounds remains open.
 * [SwitchPotential](DirectFlaggedSchur/SwitchPotential.lean) solves the
   middle and upper vertex equations. We eliminate the middle variables
   and solve a weighted graph Laplacian on the upper vertices in
@@ -103,7 +110,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has forty-two Lean library modules, including the root.
+The package now has fifty-six Lean library modules, including the root.
 
 ## Sources and credits
 

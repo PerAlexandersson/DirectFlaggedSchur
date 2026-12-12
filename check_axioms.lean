@@ -1,6 +1,13 @@
 import DirectFlaggedSchur
 import DirectFlaggedSchur.RowCost
 import DirectFlaggedSchur.DiagramRows
+import DirectFlaggedSchur.LastContent
+import DirectFlaggedSchur.LastEquiv
+import DirectFlaggedSchur.LastFill
+import DirectFlaggedSchur.LastWeight
+import DirectFlaggedSchur.PrefixInterval
+import DirectFlaggedSchur.ReservationEntry
+import DirectFlaggedSchur.ReservationPrefix
 import DirectFlaggedSchur.RowEquiv
 import DirectFlaggedSchur.SingleFill
 import DirectFlaggedSchur.DoubleLetter
@@ -34,6 +41,13 @@ run_cmd do
       ``FlaggedSkewSchur.directWeight_cellRows, ``FlaggedSkewSchur.ordinary_coeff,
       ``FlaggedSkewSchur.directPolynomial_coeff_fillingSum,
       ``FlaggedSkewSchur.direct_slices_of_marked, ``FlaggedSkewSchur.weakFlagTheorem_of_marked,
+      ``FlaggedSkewSchur.lastEquiv, ``FlaggedSkewSchur.semistandard_joinLast_iff,
+      ``FlaggedSkewSchur.multiplicity_joinLast_iff, ``FlaggedSkewSchur.fillWeight_joinLast,
+      ``FlaggedSkewSchur.fillingSum_last, ``FlaggedSkewSchur.sum_prefix_interval,
+      ``FlaggedSkewSchur.innerWeight_cut, ``FlaggedSkewSchur.reservedSum_last,
+      ``FlaggedSkewSchur.markedEntry_eq_reserved, ``FlaggedSkewSchur.booked_prefix,
+      ``FlaggedSkewSchur.prefix_size, ``FlaggedSkewSchur.markedEntry_cut,
+      ``FlaggedSkewSchur.cutEntry_eq_zero_of_card, ``FlaggedSkewSchur.markedMatrix_last,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,
