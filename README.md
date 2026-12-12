@@ -3,14 +3,19 @@
 A standalone Lean formalization of the direct last-letter argument for
 Lorentzian normalization of doubly flagged skew Schur polynomials.
 
-**Work in progress.** The library states `FlaggedSkewSchur.WeakFlagTheorem`
-and proves a conditional reduction. The unconditional witness
-`FlaggedSkewSchur.weakFlagTheorem_direct` is still open.
+The [main theorem](DirectFlaggedSchur.lean) is unconditional.
+
+```lean
+import DirectFlaggedSchur
+
+example : FlaggedSkewSchur.WeakFlagTheorem :=
+  FlaggedSkewSchur.weakFlagTheorem_direct
+```
 
 For a skew shape λ/μ and weakly increasing row bounds a ≤ b in {1,…,n},
 we sum the weights of semistandard tableaux respecting the bounds.
-A letter j + 1 contributes the variable with Lean index j. The goal is
-to prove that dividing each monomial coefficient by the product of its
+A letter j + 1 contributes the variable with Lean index j. We prove
+that dividing each monomial coefficient by the product of its
 exponent factorials gives a Lorentzian polynomial.
 
 ## Check the library
@@ -29,7 +34,7 @@ The default target depends on Mathlib and the Lorentzian predicate
 from [RealRooted](https://github.com/PerAlexandersson/RealRooted).
 LeanLGV is also pinned in the dependency graph.
 
-## Proof status
+## Proof outline
 
 We prove homogeneity, coefficient nonnegativity and the strip capacity
 identity in [Basic](DirectFlaggedSchur/Basic.lean).
@@ -53,8 +58,8 @@ in [RowEquiv](DirectFlaggedSchur/RowEquiv.lean). At each cut, a row that
 must be full contributes a common factor and an inverse factor for every
 cell in the prefix. This gives the coefficient identity in
 [CellCoefficients](DirectFlaggedSchur/CellCoefficients.lean).
-The open step is the comparison with the two smaller marked matrices
-at each last-letter cut.
+The proof of the marked inequality uses induction on alphabet size
+and then on diagram size.
 
 The induction uses the following results.
 
@@ -126,9 +131,8 @@ zero copies of the final letter.
 
 In [CutSquare](DirectFlaggedSchur/CutSquare.lean) we apply the square
 inequality on these ranks, using the switch that permutes the intermediate
-prefixes. For cuts without a tight split, we still need the two local block
-tests. In the tight case, we
-have the column counts in [TightContent](DirectFlaggedSchur/TightContent.lean)
+prefixes. For cuts without a tight split, we use the two local block
+tests below. In the tight case, we use the column counts in [TightContent](DirectFlaggedSchur/TightContent.lean)
 and the full matrix factorization below.
 
 [ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean) lets us apply the
@@ -142,25 +146,31 @@ columns of the two kinds and prove that any extra newly exposed corner
 has zero contribution.
 
 [CutInduction](DirectFlaggedSchur/CutInduction.lean) combines the one-letter
-case, the factorization and the square inequality. The conditional theorem
-`weakFlagTheorem_of_localCut` requires only `LocalCutComparison`. This is
-the quadratic expansion and the two local block tests at a last-letter
-cut. The induction already provides both smaller marked bounds.
+case, the factorization and the square inequality. We prove the remaining
+hypothesis `LocalCutComparison` in [LocalFaces](DirectFlaggedSchur/LocalFaces.lean).
+Thus we obtain the stronger theorem `FlaggedSkewSchur.weightedMarked`
+for all admissible factors and skew diagrams.
 
 In [CutComparison](DirectFlaggedSchur/CutComparison.lean) we prove the
 quadratic expansion. [SideCriterion](DirectFlaggedSchur/SideCriterion.lean)
-reduces the two local tests to entry comparisons. We have checked the
-single-corner identities and the inequality for a domino. We still
-need to identify the two-corner counts with the switch matrices.
+reduces the two local tests to entry comparisons.
+In [SwitchKernel](DirectFlaggedSchur/SwitchKernel.lean) we count the
+possible second deletions. A switch that moves the middle prefix gives
+a distinct second corner. A fixed prefix contributes a newly exposed
+corner. In [CornerWeights](DirectFlaggedSchur/CornerWeights.lean)
+we use monotonicity of the factors to bound the diagonal for a repeated
+outer corner. On the one-letter side the diagonal agrees exactly.
 
-The audit checks the transitive axioms of the reductions, exchange
-and convergence lemmas. It also rejects imports of the earlier proof modules and checks
-that the padded theorem is absent from the imported environment.
+The audit checks the transitive axioms of 146 declarations, including
+the final theorem, the weighted marked bound, the restricted square
+inequality, support exchange and convergence. It rejects imports of the
+earlier proof modules and checks that the padded theorem is absent from
+the imported environment.
 
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has 118 Lean library modules, including the root.
+The package now has 128 Lean library modules, including the root.
 
 ## Sources and credits
 

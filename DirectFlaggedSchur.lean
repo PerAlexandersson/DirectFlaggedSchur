@@ -27,6 +27,7 @@ public import DirectFlaggedSchur.TightContent
 public import DirectFlaggedSchur.ColumnMatrix
 public import DirectFlaggedSchur.CutInduction
 public import DirectFlaggedSchur.CutComparison
+public import DirectFlaggedSchur.LocalFaces
 public import DirectFlaggedSchur.NeighborCells
 public import DirectFlaggedSchur.SingleNeighbor
 public import DirectFlaggedSchur.DominoFactor
@@ -63,5 +64,10 @@ theorem weakFlagTheorem_of_marked (h : WeightedMarkedTheorem) : WeakFlagTheorem 
 /-- The direct argument reduces to the two local blocks and their expansion. -/
 theorem weakFlagTheorem_of_localCut (h : LocalCutComparison) : WeakFlagTheorem :=
   weakFlagTheorem_of_marked (weightedMarked_of_localCut h)
+
+/-- Lorentzian normalization for doubly flagged skew Schur polynomials,
+by the direct last-letter argument. -/
+theorem weakFlagTheorem_direct : WeakFlagTheorem :=
+  weakFlagTheorem_of_marked weightedMarked
 
 end FlaggedSkewSchur

@@ -1,4 +1,8 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.SwitchKernel
+import DirectFlaggedSchur.CornerWeights
+import DirectFlaggedSchur.InnerRow
+import DirectFlaggedSchur.OuterRow
 import DirectFlaggedSchur.LeftCut
 import DirectFlaggedSchur.RightCut
 import DirectFlaggedSchur.MixedCut
@@ -104,6 +108,12 @@ run_cmd do
       ``FlaggedSkewSchur.cutEntry_left, ``FlaggedSkewSchur.cutEntry_right,
       ``FlaggedSkewSchur.cutEntry_mixed, ``FlaggedSkewSchur.cut_blocks,
       ``FlaggedSkewSchur.cut_quadratic, ``FlaggedSkewSchur.localBlock_of_side,
+      ``FlaggedSkewSchur.outerRow, ``FlaggedSkewSchur.innerRow,
+      ``FlaggedSkewSchur.CornerRow.diagonal, ``FlaggedSkewSchur.CornerRow.offDiagonal,
+      ``FlaggedSkewSchur.outer_twice_le, ``FlaggedSkewSchur.inner_twice_diag,
+      ``FlaggedSkewSchur.leftLocalBlock, ``FlaggedSkewSchur.rightLocalBlock,
+      ``FlaggedSkewSchur.localCutComparison, ``FlaggedSkewSchur.weightedMarked,
+      ``FlaggedSkewSchur.weakFlagTheorem_direct,
       ``FlaggedSkewSchur.cutFactor_erase_newlyExposed_le,
       ``FlaggedSkewSchur.twice_onLeft_outer, ``FlaggedSkewSchur.twice_onRight_inner,
       ``FlaggedSkewSchur.stepCell_inner, ``FlaggedSkewSchur.stepCell_outer,
