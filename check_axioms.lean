@@ -1,4 +1,7 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.LeftCut
+import DirectFlaggedSchur.RightCut
+import DirectFlaggedSchur.MixedCut
 import DirectFlaggedSchur.PartialPullback
 import DirectFlaggedSchur.UnionFillings
 import DirectFlaggedSchur.ShortComparison
@@ -98,6 +101,12 @@ run_cmd do
       ``FlaggedSkewSchur.reverse_cauchy_schwarz_of_partial_pullback,
       ``FlaggedSkewSchur.markedMatrix_split, ``FlaggedSkewSchur.markedBound_of_tight,
       ``FlaggedSkewSchur.weightedMarked_of_localCut, ``FlaggedSkewSchur.weakFlagTheorem_of_localCut,
+      ``FlaggedSkewSchur.cutEntry_left, ``FlaggedSkewSchur.cutEntry_right,
+      ``FlaggedSkewSchur.cutEntry_mixed, ``FlaggedSkewSchur.cut_blocks,
+      ``FlaggedSkewSchur.cut_quadratic, ``FlaggedSkewSchur.localBlock_of_side,
+      ``FlaggedSkewSchur.cutFactor_erase_newlyExposed_le,
+      ``FlaggedSkewSchur.twice_onLeft_outer, ``FlaggedSkewSchur.twice_onRight_inner,
+      ``FlaggedSkewSchur.stepCell_inner, ``FlaggedSkewSchur.stepCell_outer,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,

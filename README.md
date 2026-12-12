@@ -127,7 +127,7 @@ zero copies of the final letter.
 In [CutSquare](DirectFlaggedSchur/CutSquare.lean) we apply the square
 inequality on these ranks, using the switch that permutes the intermediate
 prefixes. For cuts without a tight split, we still need the two local block
-tests and the corresponding quadratic expansion. In the tight case, we
+tests. In the tight case, we
 have the column counts in [TightContent](DirectFlaggedSchur/TightContent.lean)
 and the full matrix factorization below.
 
@@ -147,6 +147,12 @@ case, the factorization and the square inequality. The conditional theorem
 the quadratic expansion and the two local block tests at a last-letter
 cut. The induction already provides both smaller marked bounds.
 
+In [CutComparison](DirectFlaggedSchur/CutComparison.lean) we prove the
+quadratic expansion. [SideCriterion](DirectFlaggedSchur/SideCriterion.lean)
+reduces the two local tests to entry comparisons. We have checked the
+single-corner identities and the inequality for a domino. We still
+need to identify the two-corner counts with the switch matrices.
+
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
 that the padded theorem is absent from the imported environment.
@@ -154,7 +160,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has 104 Lean library modules, including the root.
+The package now has 118 Lean library modules, including the root.
 
 ## Sources and credits
 

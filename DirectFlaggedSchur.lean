@@ -26,6 +26,10 @@ public import DirectFlaggedSchur.CutSquare
 public import DirectFlaggedSchur.TightContent
 public import DirectFlaggedSchur.ColumnMatrix
 public import DirectFlaggedSchur.CutInduction
+public import DirectFlaggedSchur.CutComparison
+public import DirectFlaggedSchur.NeighborCells
+public import DirectFlaggedSchur.SingleNeighbor
+public import DirectFlaggedSchur.DominoFactor
 public import DirectFlaggedSchur.StripObstruction
 
 public section
