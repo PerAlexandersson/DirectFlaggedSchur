@@ -48,7 +48,7 @@ contents. We prove exchange first for one column and then for a family.
 
 The theorem `weakFlagTheorem_of_weighted_slices` leaves one input,
 the quadratic bound for the weighted letter slices. The marked cut
-induction, including the one-letter case, column factorization and
+induction, including column factorization and
 the application to the retained ranks, is still open.
 
 We prove six ingredients of that induction.
@@ -61,7 +61,12 @@ We prove six ingredients of that induction.
   we obtain a tight set containing the last letter and a short column.
 * [OneLetterBounds](DirectFlaggedSchur/OneLetterBounds.lean) proves the
   matrix inequalities for the three nonzero cases of the one-letter
-  argument. Identifying the marked counts with these matrices remains open.
+  argument. In [SingleLetter](DirectFlaggedSchur/SingleLetter.lean)
+  we prove `oneBound_of_skew` for the marked counts on every skew
+  diagram. With one available letter, a filling exists precisely when
+  the remaining cells occupy distinct columns. We count the possible
+  second deletions at a repeated corner and handle each column excess.
+  Connecting these counts to the general weighted induction remains open.
 * [SwitchPotential](DirectFlaggedSchur/SwitchPotential.lean) solves the
   middle and upper vertex equations. We eliminate the middle variables
   and solve a weighted graph Laplacian on the upper vertices in
@@ -87,7 +92,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has twenty-two Lean library modules, including the root.
+The package now has thirty Lean library modules, including the root.
 
 ## Sources and credits
 

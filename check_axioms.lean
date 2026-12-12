@@ -1,5 +1,8 @@
 import DirectFlaggedSchur
 import DirectFlaggedSchur.RowCost
+import DirectFlaggedSchur.DoubleLetter
+import DirectFlaggedSchur.StripLetter
+import DirectFlaggedSchur.TwoExcess
 import Lean.Util.CollectAxioms
 
 open Lean in
@@ -27,6 +30,9 @@ run_cmd do
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,
       ``FlaggedSkewSchur.reverse_cauchy_schwarz_sub_outer_products,
       ``FlaggedSkewSchur.reverse_cauchy_schwarz_two_special,
+      ``FlaggedSkewSchur.oneBound_of_strip, ``FlaggedSkewSchur.oneBound_of_pair,
+      ``FlaggedSkewSchur.oneBound_of_excess_two, ``FlaggedSkewSchur.oneBound_of_excess_gt_two,
+      ``FlaggedSkewSchur.oneBound_of_skew,
       ``FlaggedSkewSchur.reverse_cauchy_schwarz_symmetrized,
       ``FlaggedSkewSchur.LocalBlock.shift, ``FlaggedSkewSchur.switch_excess,
       ``FlaggedSkewSchur.restricted_square,
