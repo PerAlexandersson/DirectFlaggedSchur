@@ -31,14 +31,29 @@ LeanLGV is also pinned in the dependency graph.
 
 ## Proof status
 
-We prove homogeneity, coefficient nonnegativity, the strip capacity
-identity and `normalization_of_direct_slices`. The latter requires
-three further results.
+We prove homogeneity, coefficient nonnegativity and the strip capacity
+identity in [Basic](DirectFlaggedSchur/Basic.lean).
+In [Convergence](DirectFlaggedSchur/Convergence.lean) we weight ordinary
+tableaux by a product over the internal cuts. Each factor is a power
+of 1/(N+1). The total exponent is zero precisely for tableaux satisfying
+both row flags. The theorem `tendsto_directPolynomial_coeff` proves
+coefficientwise convergence, including the empty shape and the one-letter
+alphabet.
 
-- Symmetric exchange for the support of the flagged polynomial.
-- Coefficientwise convergence of the weighted ordinary tableau sums.
-- The quadratic bound for the letter slices, via the restricted switch
-  inequality and the marked cut induction.
+The theorem `normalization_of_exchange_and_slices` now needs two inputs.
+
+- Exchange for the support of the flagged polynomial.
+- The quadratic bound for the weighted letter slices, via the restricted
+  switch inequality and the marked cut induction.
+
+The audit checks the transitive axioms of the reductions and convergence
+lemmas. It also rejects imports of the earlier proof modules and checks
+that the padded theorem is absent from the imported environment.
+
+The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
+at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
+for the default build and 3 seconds for the audit on GitHub Actions.
+The package now has five Lean library modules, including the root.
 
 ## Sources and credits
 

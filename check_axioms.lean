@@ -1,11 +1,24 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.RowCost
 import Lean.Util.CollectAxioms
 
 open Lean in
 run_cmd do
+  let env ← getEnv
+  -- Exclude the old proof from the whole imported environment, including indirect imports.
+  for mod in env.header.moduleNames do
+    for root in [`BarkelingIntegration, `FlaggedSkewSchur, `SkewSchurLorentzianCombinatorial,
+        `LorentzianPolynomials] do
+      if root.isPrefixOf mod then
+        throwError "Unexpected module {mod}"
+  if env.contains `FlaggedSkewSchur.weakFlagTheorem_manuscript then
+    throwError "The padded proof is present in the environment"
   let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
   for decl in [``FlaggedSkewSchur.strip_capacity, ``FlaggedSkewSchur.flagged_coeffs_nonneg,
-      ``FlaggedSkewSchur.normalization_of_direct_slices] do
+      ``FlaggedSkewSchur.normalization_of_direct_slices, ``FlaggedSkewSchur.rowCost_eq_zero_iff,
+      ``FlaggedSkewSchur.flaggedTableaux_filter, ``FlaggedSkewSchur.tableauCost_eq_zero_iff,
+      ``FlaggedSkewSchur.tendsto_directPolynomial_coeff,
+      ``FlaggedSkewSchur.normalization_of_exchange_and_slices] do
     let axioms ← collectAxioms decl
     let unexpected := axioms.filter fun a => !(allowed.contains a)
     unless unexpected.isEmpty do
