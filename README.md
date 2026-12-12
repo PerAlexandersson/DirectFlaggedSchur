@@ -118,6 +118,13 @@ to sort the two columns on their shared rows and increase the sum. This
 proves positivity of the bottom masses. At the top, the remaining cells
 form a horizontal strip and the one-letter mass is one.
 
+In [TopConnected](DirectFlaggedSchur/TopConnected.lean) we order columns
+by decreasing height and break ties from right to left. We exchange
+the first omitted and last selected columns through a common middle
+prefix. Either the upper two ranks are connected or a tight set of
+letters saturates a nonempty short column. This includes the case of
+zero copies of the final letter.
+
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
 that the padded theorem is absent from the imported environment.
@@ -125,7 +132,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has seventy-four Lean library modules, including the root.
+The package now has eighty Lean library modules, including the root.
 
 ## Sources and credits
 

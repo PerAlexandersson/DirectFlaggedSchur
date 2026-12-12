@@ -1,4 +1,7 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.StripMaximum
+import DirectFlaggedSchur.StripHeights
+import DirectFlaggedSchur.StripCorners
 import DirectFlaggedSchur.SortStrict
 import DirectFlaggedSchur.SortScore
 import DirectFlaggedSchur.SortContent
@@ -71,6 +74,10 @@ run_cmd do
       ``FlaggedSkewSchur.Fits.exists_semistandard, ``FlaggedSkewSchur.fillingSum_pos_iff_fits,
       ``FlaggedSkewSchur.top_strip, ``FlaggedSkewSchur.top_mass,
       ``FlaggedSkewSchur.bottom_mass_pos,
+      ``FlaggedSkewSchur.constant_of_exchange, ``FlaggedSkewSchur.strip_height,
+      ``FlaggedSkewSchur.strip_erase_fits_or_tight, ``FlaggedSkewSchur.outer_of_omitted,
+      ``FlaggedSkewSchur.inner_of_selected, ``FlaggedSkewSchur.selected_injective,
+      ``FlaggedSkewSchur.top_exchange, ``FlaggedSkewSchur.top_connected,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,
