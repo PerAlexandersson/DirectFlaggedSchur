@@ -26,6 +26,9 @@ run_cmd do
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.LocalBlock.shift, ``FlaggedSkewSchur.switch_excess,
       ``FlaggedSkewSchur.restricted_square,
+      ``FlaggedSkewSchur.hasAtMostOnePositiveEigenvalue_of_quadratic_bound,
+      ``FlaggedSkewSchur.reverse_cauchy_schwarz_of_dominated_pullback,
+      ``FlaggedSkewSchur.LocalBlock.of_dominated_pullback,
       ``FlaggedSkewSchur.normalization_of_exchange_and_slices] do
     let axioms ← collectAxioms decl
     let unexpected := axioms.filter fun a => !(allowed.contains a)

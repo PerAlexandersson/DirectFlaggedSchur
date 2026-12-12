@@ -51,7 +51,7 @@ the quadratic bound for the weighted letter slices. The marked cut
 induction, including the one-letter case, column factorization and
 the application to the retained ranks, is still open.
 
-We prove three ingredients of that induction.
+We prove four ingredients of that induction.
 
 * [Vacancy](DirectFlaggedSchur/Vacancy.lean) gives a tight set of letters
   when every placement fills a specified column.
@@ -66,6 +66,12 @@ We prove three ingredients of that induction.
   orthogonal tests. The switch preserves the product of incidence weights
   at fixed endpoints. After solving for vertex potentials, we express
   the excess of the local forms over the glued form as a sum of squares.
+* [QuadraticBound](DirectFlaggedSchur/QuadraticBound.lean) deduces the
+  matrix criterion from an upper bound by the square of a linear form
+  divided by a fixed scalar. In [LocalRestriction](DirectFlaggedSchur/LocalRestriction.lean)
+  we also show that a symmetric form dominated by a linear pullback
+  inherits the criterion. This allows a decrease of diagonal entries
+  when we check the local orthogonal tests.
 
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
@@ -74,7 +80,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has eighteen Lean library modules, including the root.
+The package now has twenty Lean library modules, including the root.
 
 ## Sources and credits
 
