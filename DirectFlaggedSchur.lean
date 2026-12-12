@@ -16,6 +16,7 @@ public import DirectFlaggedSchur.SingleLetter
 public import DirectFlaggedSchur.MarkedSingle
 public import DirectFlaggedSchur.MarkedSymm
 public import DirectFlaggedSchur.LetterSlice
+public import DirectFlaggedSchur.CellCoefficients
 public import DirectFlaggedSchur.StripObstruction
 
 public section
@@ -38,5 +39,12 @@ theorem weakFlagTheorem_of_weighted_slices
   exact normalization_of_exchange_and_slices lam mu a b ha hab hb
     (flagged_support_exchange lam mu a b hn hl hm ha hb)
     (h m n hn lam mu a b hl hm hml hma hmb ha hab hb)
+
+/-- For the direct proof it suffices to establish the weighted marked bound
+for arbitrary skew diagrams and admissible cell factors. -/
+theorem weakFlagTheorem_of_marked (h : WeightedMarkedTheorem) : WeakFlagTheorem := by
+  apply weakFlagTheorem_of_weighted_slices
+  intro m n hn lam mu a b hl hm _ ha hb _ hab _ β hβ
+  exact Eventually.of_forall fun N ↦ direct_slices_of_marked h lam mu a b hn hl hm ha hb hab N β hβ
 
 end FlaggedSkewSchur

@@ -46,10 +46,15 @@ fill columns independently, sorting each row preserves the strict
 column inequalities. This identifies the support with sums of column
 contents. We prove exchange first for one column and then for a family.
 
-The theorem `weakFlagTheorem_of_weighted_slices` leaves one input,
-the quadratic bound for the weighted letter slices. The marked cut
-induction, including column factorization and
-the application to the retained ranks, is still open.
+The theorem `weakFlagTheorem_of_marked` reduces the goal to
+`WeightedMarkedTheorem` in [LetterSlice](DirectFlaggedSchur/LetterSlice.lean).
+We prove this reduction by identifying the cell fillings with row tableaux
+in [RowEquiv](DirectFlaggedSchur/RowEquiv.lean). At each cut, a row that
+must be full contributes a common factor and an inverse factor for every
+cell in the prefix. This gives the coefficient identity in
+[CellCoefficients](DirectFlaggedSchur/CellCoefficients.lean).
+The open step is the marked bound for larger alphabets, including
+column factorization and the application to the retained ranks.
 
 We prove six ingredients of that induction.
 
@@ -98,7 +103,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has thirty-six Lean library modules, including the root.
+The package now has forty-two Lean library modules, including the root.
 
 ## Sources and credits
 

@@ -20,7 +20,7 @@ variable {m w n : ℕ} {D : Finset (Cell m w)} {q : Factors m w} {γ : Fin n →
 
 /-- The weighted last-letter induction statement, with positive internal cut factors.
 The one-letter base case does not need any hypotheses on the factors. -/
-def WeightedMarkedTheorem : Prop :=
+@[expose] def WeightedMarkedTheorem : Prop :=
   ∀ {m w n : ℕ}, 0 < n → ∀ D : Finset (Cell m w), Skew D →
     ∀ q : Factors m w, Admissible D n q →
       ∀ γ : Fin n → ℕ, (∑ i, γ i) + 2 = D.card → MarkedBound D q γ

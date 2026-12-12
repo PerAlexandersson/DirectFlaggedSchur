@@ -1,5 +1,7 @@
 import DirectFlaggedSchur
 import DirectFlaggedSchur.RowCost
+import DirectFlaggedSchur.DiagramRows
+import DirectFlaggedSchur.RowEquiv
 import DirectFlaggedSchur.SingleFill
 import DirectFlaggedSchur.DoubleLetter
 import DirectFlaggedSchur.StripLetter
@@ -26,6 +28,12 @@ run_cmd do
       ``FlaggedSkewSchur.column_exchange, ``FlaggedSkewSchur.family_exchange,
       ``FlaggedSkewSchur.mem_support_iff_columns, ``FlaggedSkewSchur.flagged_support_exchange,
       ``FlaggedSkewSchur.weakFlagTheorem_of_weighted_slices,
+      ``FlaggedSkewSchur.skew_diagram, ``FlaggedSkewSchur.cellRows_equiv,
+      ``FlaggedSkewSchur.multiplicity_cellRows, ``FlaggedSkewSchur.prod_diagram,
+      ``FlaggedSkewSchur.admissible_rowFactor, ``FlaggedSkewSchur.rowPenalty_split,
+      ``FlaggedSkewSchur.directWeight_cellRows, ``FlaggedSkewSchur.ordinary_coeff,
+      ``FlaggedSkewSchur.directPolynomial_coeff_fillingSum,
+      ``FlaggedSkewSchur.direct_slices_of_marked, ``FlaggedSkewSchur.weakFlagTheorem_of_marked,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,
