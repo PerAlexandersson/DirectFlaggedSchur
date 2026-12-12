@@ -1,4 +1,5 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.ColumnFillings
 import DirectFlaggedSchur.IncidencePos
 import DirectFlaggedSchur.StripMaximum
 import DirectFlaggedSchur.StripHeights
@@ -83,6 +84,9 @@ run_cmd do
       ``FlaggedSkewSchur.rankSwitch_eq_refl_of_unique, ``FlaggedSkewSchur.edge_switch,
       ``FlaggedSkewSchur.cutWeight_pos, ``FlaggedSkewSchur.markedBound_of_cut,
       ``FlaggedSkewSchur.tight_content,
+      ``FlaggedSkewSchur.compress_columns, ``FlaggedSkewSchur.newlyExposed_colCorner,
+      ``FlaggedSkewSchur.fillingSum_colMap, ``FlaggedSkewSchur.markedMatrix_colMap,
+      ``FlaggedSkewSchur.markedBound_filter_columns,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,

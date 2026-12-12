@@ -24,6 +24,7 @@ public import DirectFlaggedSchur.RankMass
 public import DirectFlaggedSchur.TopConnected
 public import DirectFlaggedSchur.CutSquare
 public import DirectFlaggedSchur.TightContent
+public import DirectFlaggedSchur.ColumnMatrix
 public import DirectFlaggedSchur.StripObstruction
 
 public section
