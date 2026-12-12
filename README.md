@@ -170,7 +170,19 @@ the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has 128 Lean library modules, including the root.
+The [clean run of the complete proof](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49038265859)
+at `c59c8ea` took 98 seconds for pinned dependencies and the Mathlib
+cache, 105 seconds for the default build and 3 seconds for the audit.
+It checked all 128 Lean library modules, including the root. Both
+`weakFlagTheorem_direct` and `weightedMarked` use exactly the three
+standard axioms listed above.
+
+The theorem allows empty rows and degree zero or one. The marked
+inequality needs two requests, so in these low degrees there is no
+content satisfying its size condition. The one-letter proof handles
+the base of the alphabet induction. [RankEmpty](DirectFlaggedSchur/RankEmpty.lean)
+handles missing feasible ranks. The tight split covers disconnected
+upper ranks.
 
 ## Sources and credits
 
