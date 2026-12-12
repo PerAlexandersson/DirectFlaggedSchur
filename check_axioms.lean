@@ -1,4 +1,7 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.CellColumns
+import DirectFlaggedSchur.PlacementMono
+import DirectFlaggedSchur.RightCapacity
 import DirectFlaggedSchur.RowCost
 import DirectFlaggedSchur.DiagramRows
 import DirectFlaggedSchur.LastContent
@@ -48,6 +51,10 @@ run_cmd do
       ``FlaggedSkewSchur.markedEntry_eq_reserved, ``FlaggedSkewSchur.booked_prefix,
       ``FlaggedSkewSchur.prefix_size, ``FlaggedSkewSchur.markedEntry_cut,
       ``FlaggedSkewSchur.cutEntry_eq_zero_of_card, ``FlaggedSkewSchur.markedMatrix_last,
+      ``FlaggedSkewSchur.retained_between, ``FlaggedSkewSchur.Semistandard.fits,
+      ``FlaggedSkewSchur.Fits.mono, ``FlaggedSkewSchur.right_capacity,
+      ``FlaggedSkewSchur.cutEntry_eq_zero_of_not_retained,
+      ``FlaggedSkewSchur.markedMatrix_retained,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,

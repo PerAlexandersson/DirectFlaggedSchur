@@ -103,6 +103,11 @@ We prove seven ingredients of that induction.
   inherits the criterion. This allows a decrease of diagonal entries
   when we check the local orthogonal tests.
 
+In [CutSupport](DirectFlaggedSchur/CutSupport.lean) we restrict each entry
+to prefixes that can hold the earlier letters and leave enough columns
+for the final letter. Every intermediate prefix between two retained
+endpoints also satisfies these conditions.
+
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
 that the padded theorem is absent from the imported environment.
@@ -110,7 +115,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has fifty-six Lean library modules, including the root.
+The package now has sixty-one Lean library modules, including the root.
 
 ## Sources and credits
 
