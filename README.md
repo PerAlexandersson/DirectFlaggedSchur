@@ -1,9 +1,23 @@
-# DirectFlaggedSchur
+# Doubly flagged skew Schur polynomials in Lean 4
 
-A standalone Lean formalization of the direct last-letter argument for
-Lorentzian normalization of doubly flagged skew Schur polynomials.
+**Main theorem.** Let $n\ge 1$ and let $a,b$ be weakly increasing row
+flags with $1\le a_r\le b_r\le n$ for every row $r$. For every skew
+shape $\lambda/\mu$, the factorial normalization of the doubly flagged
+skew Schur polynomial is **Lorentzian**. Explicitly, we have
 
-The [main theorem](DirectFlaggedSchur.lean) is unconditional.
+$$
+\mathcal N\!\left(s^{a,b}_{\lambda/\mu}\right)
+= \sum_{\alpha} K_\alpha
+  \frac{x_1^{\alpha_1}\cdots x_n^{\alpha_n}}{\alpha_1!\cdots\alpha_n!}.
+$$
+
+Here $K_\alpha$ counts semistandard tableaux of shape $\lambda/\mu$
+and content $\alpha$ whose entries in row $r$
+lie in $[a_r,b_r]$.
+
+[Lean statement](DirectFlaggedSchur/Basic.lean#L269-L274) ·
+[Proof](DirectFlaggedSchur.lean#L68-L71) ·
+[Proof outline](PROOF.md)
 
 ```lean
 import DirectFlaggedSchur
@@ -12,16 +26,10 @@ example : FlaggedSkewSchur.WeakFlagTheorem :=
   FlaggedSkewSchur.weakFlagTheorem_direct
 ```
 
-For a skew shape λ/μ and weakly increasing row bounds a ≤ b in {1,…,n},
-we sum the weights of semistandard tableaux respecting the bounds.
-A letter j + 1 contributes the variable with Lean index j. We prove
-that dividing each monomial coefficient by the product of its
-exponent factorials gives a Lorentzian polynomial.
+## Verify the proof
 
-## Check the library
-
-The package pins Lean and Mathlib v4.35.0. With [Elan](https://github.com/leanprover/elan)
-installed, run the following from the repository root.
+With [Elan](https://github.com/leanprover/elan) installed, run these
+commands from the repository root.
 
 ```sh
 lake exe cache get
@@ -29,173 +37,11 @@ lake build
 lake env lean check_axioms.lean
 ```
 
-The audit accepts only `propext`, `Classical.choice` and `Quot.sound`.
-The default target depends on Mathlib and the Lorentzian predicate
-from [RealRooted](https://github.com/PerAlexandersson/RealRooted).
-LeanLGV is also pinned in the dependency graph.
+The [audit](check_axioms.lean) allows only `propext`, `Classical.choice`
+and `Quot.sound`. It also checks that the earlier proof by padding is absent.
 
-## Proof outline
+---
 
-We prove homogeneity, coefficient nonnegativity and the strip capacity
-identity in [Basic](DirectFlaggedSchur/Basic.lean).
-In [Convergence](DirectFlaggedSchur/Convergence.lean) we weight ordinary
-tableaux by a product over the internal cuts. Each factor is a power
-of 1/(N+1). The total exponent is zero precisely for tableaux satisfying
-both row flags. The theorem `tendsto_directPolynomial_coeff` proves
-coefficientwise convergence, including the empty shape and the one-letter
-alphabet.
-
-We prove support exchange in [Columns](DirectFlaggedSchur/Columns.lean).
-A tableau gives a set of letters for each column. Conversely, after we
-fill columns independently, sorting each row preserves the strict
-column inequalities. This identifies the support with sums of column
-contents. We prove exchange first for one column and then for a family.
-
-The theorem `weakFlagTheorem_of_marked` reduces the goal to
-`WeightedMarkedTheorem` in [LetterSlice](DirectFlaggedSchur/LetterSlice.lean).
-We prove this reduction by identifying the cell fillings with row tableaux
-in [RowEquiv](DirectFlaggedSchur/RowEquiv.lean). At each cut, a row that
-must be full contributes a common factor and an inverse factor for every
-cell in the prefix. This gives the coefficient identity in
-[CellCoefficients](DirectFlaggedSchur/CellCoefficients.lean).
-The proof of the marked inequality uses induction on alphabet size
-and then on diagram size.
-
-The induction uses the following results.
-
-* [Vacancy](DirectFlaggedSchur/Vacancy.lean) gives a tight set of letters
-  when every placement fills a specified column.
-* [StripObstruction](DirectFlaggedSchur/StripObstruction.lean) treats an
-  obstruction to moving the last-letter strip. If taking a cell from
-  a tallest unselected column prevents the earlier letters from fitting,
-  we obtain a tight set containing the last letter and a short column.
-* [OneLetterBounds](DirectFlaggedSchur/OneLetterBounds.lean) proves the
-  matrix inequalities for the three nonzero cases of the one-letter
-  argument. In [SingleLetter](DirectFlaggedSchur/SingleLetter.lean)
-  we prove `oneBound_of_skew` for the marked counts on every skew
-  diagram. With one available letter, a filling exists precisely when
-  the remaining cells occupy distinct columns. We count the possible
-  second deletions at a repeated corner and handle each column excess.
-  In [MarkedSingle](DirectFlaggedSchur/MarkedSingle.lean) we identify
-  the one-letter counts with the general weighted matrix and prove
-  `markedBound_single`, the base case of `WeightedMarkedTheorem`.
-  [WeightedSupport](DirectFlaggedSchur/WeightedSupport.lean) shows that
-  positive filling sums detect feasible content. In [LetterSlice](DirectFlaggedSchur/LetterSlice.lean)
-  we restrict the marked bound to pairs of ordinary letters and allow
-  a common positive scalar.
-* [MarkedCut](DirectFlaggedSchur/MarkedCut.lean) splits every matrix
-  entry at the last letter. A prefix is an order ideal. The last letter
-  occupies a horizontal strip after the reserved cells are removed.
-  The earlier content fixes the prefix size up to the number of earlier
-  letter requests and inner marks. This gives three consecutive ranks,
-  including repeated marks in either orientation.
-* [SwitchPotential](DirectFlaggedSchur/SwitchPotential.lean) solves the
-  middle and upper vertex equations. We eliminate the middle variables
-  and solve a weighted graph Laplacian on the upper vertices in
-  [Poisson](DirectFlaggedSchur/Poisson.lean). This step assumes that
-  upper vertices are connected through shared middle neighbors.
-* [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean) proves
-  `restricted_square` for three finite ranks. We assume positive endpoint
-  masses, the incidence and connectivity conditions and the two local
-  orthogonal tests. The switch preserves the product of incidence weights
-  at fixed endpoints. After solving for vertex potentials, we express
-  the excess of the local forms over the glued form as a sum of squares.
-* [QuadraticBound](DirectFlaggedSchur/QuadraticBound.lean) deduces the
-  matrix criterion from an upper bound by the square of a linear form
-  divided by a fixed scalar. In [LocalRestriction](DirectFlaggedSchur/LocalRestriction.lean)
-  we also show that a symmetric form dominated by a linear pullback
-  inherits the criterion. This allows a decrease of diagonal entries
-  when we check the local orthogonal tests.
-
-In [CutSupport](DirectFlaggedSchur/CutSupport.lean) we restrict each entry
-to prefixes that can hold the earlier letters and leave enough columns
-for the final letter. Every intermediate prefix between two retained
-endpoints also satisfies these conditions.
-In [RankMoves](DirectFlaggedSchur/RankMoves.lean) we choose a corner of
-a tallest column to move to either adjacent rank. Thus if any rank is
-empty, the entire marked matrix vanishes.
-
-In [RealizePlacement](DirectFlaggedSchur/RealizePlacement.lean) we fill
-each column in increasing order and maximize the sum of letter values
-weighted by their column numbers. An inversion in a row would allow us
-to sort the two columns on their shared rows and increase the sum. This
-proves positivity of the bottom masses. At the top, the remaining cells
-form a horizontal strip and the one-letter mass is one.
-
-In [TopConnected](DirectFlaggedSchur/TopConnected.lean) we order columns
-by decreasing height and break ties from right to left. We exchange
-the first omitted and last selected columns through a common middle
-prefix. Either the upper two ranks are connected or a tight set of
-letters saturates a nonempty short column. This includes the case of
-zero copies of the final letter.
-
-In [CutSquare](DirectFlaggedSchur/CutSquare.lean) we apply the square
-inequality on these ranks, using the switch that permutes the intermediate
-prefixes. For cuts without a tight split, we use the two local block
-tests below. In the tight case, we use the column counts in [TightContent](DirectFlaggedSchur/TightContent.lean)
-and the full matrix factorization below.
-
-[ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean) lets us apply the
-induction hypothesis to any subfamily of columns. Closing the gaps in
-their indices preserves the whole matrix, including repeated corners.
-
-In [SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean) we factor out the
-weighted filling count of the short columns and restrict the remaining
-requests to the tall diagram. We check the row inequalities between
-columns of the two kinds and prove that any extra newly exposed corner
-has zero contribution.
-
-[CutInduction](DirectFlaggedSchur/CutInduction.lean) combines the one-letter
-case, the factorization and the square inequality. We prove the remaining
-hypothesis `LocalCutComparison` in [LocalFaces](DirectFlaggedSchur/LocalFaces.lean).
-Thus we obtain the stronger theorem `FlaggedSkewSchur.weightedMarked`
-for all admissible factors and skew diagrams.
-
-In [CutComparison](DirectFlaggedSchur/CutComparison.lean) we prove the
-quadratic expansion. [SideCriterion](DirectFlaggedSchur/SideCriterion.lean)
-reduces the two local tests to entry comparisons.
-In [SwitchKernel](DirectFlaggedSchur/SwitchKernel.lean) we count the
-possible second deletions. A switch that moves the middle prefix gives
-a distinct second corner. A fixed prefix contributes a newly exposed
-corner. In [CornerWeights](DirectFlaggedSchur/CornerWeights.lean)
-we use monotonicity of the factors to bound the diagonal for a repeated
-outer corner. On the one-letter side the diagonal agrees exactly.
-
-The audit checks the transitive axioms of 146 declarations, including
-the final theorem, the weighted marked bound, the restricted square
-inequality, support exchange and convergence. It rejects imports of the
-earlier proof modules and checks that the padded theorem is absent from
-the imported environment.
-
-The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
-at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
-for the default build and 3 seconds for the audit on GitHub Actions.
-The [clean run of the complete proof](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49038265859)
-at `c59c8ea` took 98 seconds for pinned dependencies and the Mathlib
-cache, 105 seconds for the default build and 3 seconds for the audit.
-It checked all 128 Lean library modules, including the root. Both
-`weakFlagTheorem_direct` and `weightedMarked` use exactly the three
-standard axioms listed above.
-
-The theorem allows empty rows and degree zero or one. The marked
-inequality needs two requests, so in these low degrees there is no
-content satisfying its size condition. The one-letter proof handles
-the base of the alphabet induction. [RankEmpty](DirectFlaggedSchur/RankEmpty.lean)
-handles missing feasible ranks. The tight split covers disconnected
-upper ranks.
-
-## Sources and credits
-
-The mathematics builds on Erik Barkeling’s marked-matrix argument
-and Per Alexandersson’s *A tableau proof of Lorentzianity for doubly
-flagged skew Schur polynomials*. See the
-[direct proof plan](https://github.com/PerAlexandersson/FlaggedSkewSchurLorentzian/issues/2)
-and the [standalone extraction](https://github.com/PerAlexandersson/FlaggedSkewSchurLorentzian/issues/3).
-
-The starting module adapts the tableau definitions from
-`Shared/LatticePaths/JacobiTrudi.lean` and `Shared/LatticePaths/FlaggedSkewSchur.lean`,
-the statement from `FlaggedSkewSchur/Statement.lean`, and the coefficient
-criterion from `Shared/Polynomials` at
-[revision cc3150d](https://github.com/PerAlexandersson/FlaggedSkewSchurLorentzian/tree/cc3150d864e180d0928df3cb62655810404ec12c).
-This package includes neither bundled upstream source tree and has no
-dependency on the proof by padding. See [LICENSE](LICENSE).
+We formalize Per Alexandersson’s direct proof, which builds on
+Erik Barkeling’s marked-matrix argument.
+[Sources and credits](PROOF.md#sources-and-credits) · [License](LICENSE)
