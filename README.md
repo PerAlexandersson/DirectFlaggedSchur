@@ -6,7 +6,7 @@ shape $\lambda/\mu$, the factorial normalization of the doubly flagged
 skew Schur polynomial is **Lorentzian**. Explicitly, we have
 
 $$
-\mathcal N\!\left(s^{a,b}_{\lambda/\mu}\right)
+\mathcal{N}\left(s^{a,b}_{\lambda/\mu}\right)
 = \sum_{\alpha} K_\alpha
   \frac{x_1^{\alpha_1}\cdots x_n^{\alpha_n}}{\alpha_1!\cdots\alpha_n!}.
 $$
