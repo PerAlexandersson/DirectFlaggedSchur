@@ -7,6 +7,8 @@ module
 
 public import DirectFlaggedSchur.Convergence
 public import DirectFlaggedSchur.Columns
+public import DirectFlaggedSchur.Vacancy
+public import DirectFlaggedSchur.SwitchPotential
 
 public section
 

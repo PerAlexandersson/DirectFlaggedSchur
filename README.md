@@ -50,6 +50,16 @@ The theorem `weakFlagTheorem_of_weighted_slices` leaves one input,
 the quadratic bound for the weighted letter slices. The restricted
 switch inequality and the marked cut induction are still open.
 
+We prove two ingredients of that induction.
+
+* [Vacancy](DirectFlaggedSchur/Vacancy.lean) gives a tight set of letters
+  when every placement fills a specified column.
+* [SwitchPotential](DirectFlaggedSchur/SwitchPotential.lean) solves the
+  middle and upper vertex equations. We eliminate the middle variables
+  and solve a weighted graph Laplacian on the upper vertices in
+  [Poisson](DirectFlaggedSchur/Poisson.lean). This step assumes that
+  upper vertices are connected through shared middle neighbors.
+
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
 that the padded theorem is absent from the imported environment.
@@ -57,7 +67,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has twelve Lean library modules, including the root.
+The package now has fifteen Lean library modules, including the root.
 
 ## Sources and credits
 

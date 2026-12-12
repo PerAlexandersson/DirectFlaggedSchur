@@ -22,6 +22,8 @@ run_cmd do
       ``FlaggedSkewSchur.column_exchange, ``FlaggedSkewSchur.family_exchange,
       ``FlaggedSkewSchur.mem_support_iff_columns, ``FlaggedSkewSchur.flagged_support_exchange,
       ``FlaggedSkewSchur.weakFlagTheorem_of_weighted_slices,
+      ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
+      ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.normalization_of_exchange_and_slices] do
     let axioms ← collectAxioms decl
     let unexpected := axioms.filter fun a => !(allowed.contains a)
