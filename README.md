@@ -111,6 +111,13 @@ In [RankMoves](DirectFlaggedSchur/RankMoves.lean) we choose a corner of
 a tallest column to move to either adjacent rank. Thus if any rank is
 empty, the entire marked matrix vanishes.
 
+In [RealizePlacement](DirectFlaggedSchur/RealizePlacement.lean) we fill
+each column in increasing order and maximize the sum of letter values
+weighted by their column numbers. An inversion in a row would allow us
+to sort the two columns on their shared rows and increase the sum. This
+proves positivity of the bottom masses. At the top, the remaining cells
+form a horizontal strip and the one-letter mass is one.
+
 The audit checks the transitive axioms of the reductions, exchange
 and convergence lemmas. It also rejects imports of the earlier proof modules and checks
 that the padded theorem is absent from the imported environment.
@@ -118,7 +125,7 @@ that the padded theorem is absent from the imported environment.
 The [clean one-module baseline](https://github.com/PerAlexandersson/DirectFlaggedSchur/actions/runs/49019418569)
 at `ac2c462` took 82 seconds for Lean and dependency setup, 15 seconds
 for the default build and 3 seconds for the audit on GitHub Actions.
-The package now has sixty-seven Lean library modules, including the root.
+The package now has seventy-four Lean library modules, including the root.
 
 ## Sources and credits
 

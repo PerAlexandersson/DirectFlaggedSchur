@@ -1,4 +1,8 @@
 import DirectFlaggedSchur
+import DirectFlaggedSchur.SortStrict
+import DirectFlaggedSchur.SortScore
+import DirectFlaggedSchur.SortContent
+import DirectFlaggedSchur.PlaceColumns
 import DirectFlaggedSchur.RankUp
 import DirectFlaggedSchur.RankDown
 import DirectFlaggedSchur.ExtremeColumn
@@ -62,6 +66,11 @@ run_cmd do
       ``FlaggedSkewSchur.Retained.erase, ``FlaggedSkewSchur.Retained.insert,
       ``FlaggedSkewSchur.lower_neighbor, ``FlaggedSkewSchur.upper_neighbor,
       ``FlaggedSkewSchur.markedMatrix_cutRank, ``FlaggedSkewSchur.cutRank_nonempty,
+      ``FlaggedSkewSchur.StrictColumns.sortPair, ``FlaggedSkewSchur.multiplicity_sortPair,
+      ``FlaggedSkewSchur.score_lt_of_inversion, ``FlaggedSkewSchur.Fits.exists_strict,
+      ``FlaggedSkewSchur.Fits.exists_semistandard, ``FlaggedSkewSchur.fillingSum_pos_iff_fits,
+      ``FlaggedSkewSchur.top_strip, ``FlaggedSkewSchur.top_mass,
+      ``FlaggedSkewSchur.bottom_mass_pos,
       ``FlaggedSkewSchur.vacancy, ``FlaggedSkewSchur.exists_potential,
       ``FlaggedSkewSchur.switch_potential,
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,
