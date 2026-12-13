@@ -9,10 +9,8 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Card
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Data.Finset.Max
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Ring
 
 /-! # One linear equation per vertex
 
@@ -27,6 +25,15 @@ namespace FlaggedSkewSchur
 open Finset
 
 variable {V : Type} [Fintype V]
+
+/-- The linear change in the vertex equations when the labels change by x. -/
+noncomputable def labelChange (w : V → V → ℝ) : (V → ℝ) →ₗ[ℝ] (V → ℝ) :=
+  let p (i : V) : (V → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj i
+  LinearMap.pi fun i ↦ ∑ j, w i j • (p i - p j)
+
+theorem labelChange_apply (w : V → V → ℝ) (x : V → ℝ) (i : V) :
+    labelChange w x i = ∑ j, w i j * (x i - x j) := by
+  simp [labelChange, LinearMap.sum_apply]
 
 private theorem max_label (w : V → V → ℝ) (hw : ∀ i j, 0 ≤ w i j)
     (hc : ∀ p : V → Prop, (∀ i j, 0 < w i j → p i → p j) → ∀ i j, p i → p j)
@@ -54,25 +61,19 @@ theorem vertex_labels (w : V → V → ℝ) (hw : ∀ i j, 0 ≤ w i j)
     (hc : ∀ p : V → Prop, (∀ i j, 0 < w i j → p i → p j) → ∀ i j, p i → p j)
     (d : V → ℝ) (hd : ∀ i, 0 ≤ d i) (k : V) (hk : 0 < d k) (f : V → ℝ) :
     ∃ (x : V → ℝ) (z : ℝ), ∀ i, (∑ j, w i j * (x i - x j)) + d i * z = f i := by
-  let A : (V → ℝ) →ₗ[ℝ] (V → ℝ) := {
-    toFun x i := (∑ j, w i j * (x i - x j)) + d i * x k
-    map_add' x y := by
-      funext i
-      simp only [Pi.add_apply, add_sub_add_comm, mul_add, sum_add_distrib]
-      abel
-    map_smul' c x := by
-      funext i
-      simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
-        ← mul_sub, mul_add, mul_sum, mul_left_comm c] }
+  let A := labelChange w + (LinearMap.proj k : (V → ℝ) →ₗ[ℝ] ℝ).smulRight d
+  have act (x : V → ℝ) (i : V) :
+      A x i = (∑ j, w i j * (x i - x j)) + d i * x k := by
+    simp [A, labelChange_apply, mul_comm (x k)]
   have hinj : Function.Injective A := by
     apply (injective_iff_map_eq_zero A).mpr
     have hpos (x : V → ℝ) (hx : A x = 0) (hz : 0 ≤ x k) : x = 0 :=
-      max_label w hw hc d hd k hk x hz (congrFun hx)
+      max_label w hw hc d hd k hk x hz (fun i ↦ (act x i).symm.trans (congrFun hx i))
     intro x hx
     rcases le_total 0 (x k) with hz | hz
     · exact hpos x hx hz
     · exact neg_eq_zero.mp (hpos (-x) (by rw [map_neg, hx, neg_zero]) (neg_nonneg.mpr hz))
   obtain ⟨x, hx⟩ := (LinearMap.injective_iff_surjective.mp hinj) f
-  exact ⟨x, x k, congrFun hx⟩
+  exact ⟨x, x k, fun i ↦ (act x i).symm.trans (congrFun hx i)⟩
 
 end FlaggedSkewSchur

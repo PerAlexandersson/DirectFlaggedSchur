@@ -6,18 +6,21 @@ Authors: Per Alexandersson
 module
 
 public import DirectFlaggedSchur.VertexLabels
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.Tactic.Ring
 
 /-! # Potentials for a finite weighted graph
 
-For symmetric weights the edge contributions cancel in the sum of the
-vertex equations. A zero-sum load therefore forces the extra coordinate to vanish.
+Any linear combination that vanishes on all label changes has constant
+coefficients. It therefore vanishes on every vector of sum zero.
 -/
 
 public section
 
 namespace FlaggedSkewSchur
 
-open scoped BigOperators
+open Finset
 
 /-- A zero-sum load on a finite connected graph with symmetric nonnegative
 weights is the Laplacian of a potential. -/
@@ -27,30 +30,28 @@ theorem exists_potential {T : Type} [Fintype T] [Nonempty T]
     (g : T → ℝ) (hg : ∑ i, g i = 0) :
     ∃ h : T → ℝ, ∀ i, ∑ j, w i j * (h i - h j) = g i := by
   classical
-  let Δ (h : T → ℝ) (i : T) := ∑ j, w i j * (h i - h j)
-  have hsum (h : T → ℝ) : ∑ i, Δ h i = 0 := by
-    have hflip : (∑ i, ∑ j, w i j * h j) = ∑ i, ∑ j, w i j * h i := by
-      calc
-        _ = ∑ j, ∑ i, w i j * h j := Finset.sum_comm
-        _ = _ := by
-          refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [hs j i]
-    simp only [Δ, mul_sub, Finset.sum_sub_distrib, hflip, sub_self]
-  have hconn (p : T → Prop) (hp : ∀ i j, 0 < w i j → p i → p j) : ∀ i j, p i → p j := by
-    have he (i j : T) (h : 0 < w i j) : p i ↔ p j :=
-      ⟨hp i j h, hp j i (hs i j ▸ h)⟩
-    intro i j hi
-    have eq := hc (fun k ↦ if p k then 1 else 0)
-      (fun a b h ↦ by simp only [he a b h]) i j
-    by_contra hj
-    simp [hi, hj] at eq
-  let k := Classical.arbitrary T
-  obtain ⟨x, z, he⟩ := vertex_labels w hw hconn (fun i ↦ if i = k then 1 else 0)
-    (fun i ↦ by split <;> simp) k (by simp) g
-  have hz : z = 0 := by
-    have h := Finset.sum_congr (s₁ := Finset.univ) rfl (fun i _ ↦ he i)
-    simp only [Finset.sum_add_distrib, hg, ← Finset.sum_mul] at h
-    simpa [Δ, show (∑ i, ∑ j, w i j * (x i - x j)) = 0 from hsum x] using h
-  exact ⟨x, fun i ↦ by simpa [hz] using he i⟩
+  suffices g ∈ LinearMap.range (labelChange w) by
+    obtain ⟨x, rfl⟩ := this
+    exact ⟨x, fun i ↦ (labelChange_apply w x i).symm⟩
+  apply (Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff _ _).mp
+  intro f hf
+  obtain ⟨h, rfl⟩ := (dotProductEquiv ℝ T).surjective f
+  have he := (Submodule.mem_dualAnnihilator _).mp hf (labelChange w h) ⟨h, rfl⟩
+  change ∑ i, h i * labelChange w h i = 0 at he
+  simp only [labelChange_apply, mul_sum] at he
+  have energy : ∑ i, ∑ j, w i j * (h i - h j) ^ 2 = 0 := by
+    conv_rhs => rw [← zero_add (0 : ℝ), ← he]; rhs; rw [sum_comm]
+    simp only [← sum_add_distrib]
+    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+    rw [hs j i]
+    ring
+  have eq := hc h fun i j hij ↦ by
+    have row := congrFun ((Fintype.sum_eq_zero_iff_of_nonneg fun i ↦ sum_nonneg fun j _ ↦
+      mul_nonneg (hw i j) (sq_nonneg (h i - h j))).mp energy) i
+    have col := congrFun ((Fintype.sum_eq_zero_iff_of_nonneg fun j ↦
+      mul_nonneg (hw i j) (sq_nonneg (h i - h j))).mp row) j
+    simpa [hij.ne', sub_eq_zero] using col
+  change ∑ i, h i * g i = 0
+  simp only [fun i ↦ eq i (Classical.arbitrary T), ← mul_sum, hg, mul_zero]
 
 end FlaggedSkewSchur

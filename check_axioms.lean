@@ -144,6 +144,7 @@ run_cmd do
       ``FlaggedSkewSchur.sum_multiplicity, ``FlaggedSkewSchur.MarkedBound.letters,
       ``FlaggedSkewSchur.reverse_cauchy_schwarz_symmetrized,
       ``FlaggedSkewSchur.LocalBlock.shift, ``FlaggedSkewSchur.switch_excess,
+      ``FlaggedSkewSchur.labelChange_apply,
       ``FlaggedSkewSchur.vertex_labels, ``FlaggedSkewSchur.cutConnected_of_top,
       ``FlaggedSkewSchur.cut_labels, ``FlaggedSkewSchur.cut_balance,
       ``FlaggedSkewSchur.switch_walk, ``FlaggedSkewSchur.switch_identity,

@@ -71,33 +71,26 @@ We prove the marked inequality by induction on the alphabet size.
   The earlier content fixes the prefix size up to the number of earlier
   letter requests and inner marks. This gives three consecutive ranks,
   including repeated marks in either orientation.
-* In [VertexLabels](DirectFlaggedSchur/VertexLabels.lean) we fix one
-  vertex label at zero and introduce one extra coordinate $z$. This gives
-  a square linear system. In the homogeneous system we may change signs
-  so that $z\ge 0$. A largest label then propagates to every neighbor.
-  Connectivity forces all labels to be zero, and one equation with a
-  positive coefficient of $z$ forces $z=0$. Hence we can solve the
-  system for any right-hand side.
-* In [CutLabels](DirectFlaggedSchur/CutLabels.lean) we write one equation
-  at every vertex of the three ranks. Each equation sets the linear
-  term in the corresponding label to zero. This puts each endpoint
-  form on its orthogonal hyperplane. In the middle rank the two factors
-  have a positive weighted sum equal to zero, so their product is nonpositive.
-* In [SwitchExcess](DirectFlaggedSchur/SwitchExcess.lean) the two
-  coordinates on an edge sum to $z$. We permute one copy of the mixed
-  term by the switch. Each chain then contributes its weight times
-  $z^2+(z-a-b^*)^2$, including when the switch fixes the chain.
-* In [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean) we
-  sum the local bounds. For each input, `vertex_nonpos` gives a $z$ with
-  $Q+2zC+z^2W\le 0$. Completing the square gives, for every $u$,
-
-  $$
-  Q+2uC+u^2W\le (C+uW)^2/W.
-  $$
-
-  At $u=0$ we obtain `restricted_square`. We use this estimate in
-  [CutSquare](DirectFlaggedSchur/CutSquare.lean). The two-rank potential
-  and constant-shift lemmas remain available separately.
+* In [VertexLabels](DirectFlaggedSchur/VertexLabels.lean) only label
+  differences appear, so one label can serve as the extra coordinate
+  $z$. In the homogeneous system we may change signs so that $z\ge 0$.
+  A largest label then propagates to every neighbor. All labels agree
+  by connectivity, and the equation at the chosen vertex forces $z=0$.
+  The square system therefore has a solution for every right-hand side.
+  For symmetric weights [Poisson](DirectFlaggedSchur/Poisson.lean)
+  gives a second proof for loads of sum zero. Testing a linear relation
+  on the label changes against its own coefficients gives a sum of squares.
+* In [CutLabels](DirectFlaggedSchur/CutLabels.lean) one equation at
+  each vertex makes the corresponding local form nonpositive. Summing
+  the weighted equations gives $C+zW=0$ by `cut_balance`.
+* [SwitchExcess](DirectFlaggedSchur/SwitchExcess.lean) closes each chain
+  into the walk $t,n,s,n^*,t$. The four products of incident coordinates
+  sum to $z^2+(z-a-b^*)^2$. A domino visits the same middle vertex twice.
+* In [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean)
+  `cut_remainder` keeps the square from every walk. Dropping these
+  nonnegative terms gives $Q+2zC+z^2W\le 0$ at $z=-C/W$ by
+  `vertex_minimum`. Thus $WQ\le C^2$. We use this estimate in
+  [CutSquare](DirectFlaggedSchur/CutSquare.lean).
 * [QuadraticBound](DirectFlaggedSchur/QuadraticBound.lean) deduces the
   matrix criterion from an upper bound by the square of a linear form
   divided by a fixed scalar. In [LocalRestriction](DirectFlaggedSchur/LocalRestriction.lean)
