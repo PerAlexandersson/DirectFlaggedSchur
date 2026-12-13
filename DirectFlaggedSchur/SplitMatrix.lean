@@ -86,13 +86,14 @@ theorem markedMatrix_split (hD : Skew D) (ht : Tight D γ Z) (hq : Admissible D 
       exact hi (marked_support ht hq hn).2.1
     simp [f, hi, he]
 
-/-- At a tight split, induction on the number of cells suffices. -/
-theorem markedBound_of_tight (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
-    (hq : Admissible D n q) (hs : TightSplit D γ)
-    (ih : ∀ {u : ℕ} (B : Finset (Cell m u)), Skew B → B.card < D.card →
-      ∀ p : Factors m u, Admissible B n p →
-        ∀ δ : Fin n → ℕ, (∑ i, δ i) + 2 = B.card → MarkedBound B p δ) :
-    MarkedBound D q γ := by
+/-- Close the gaps between the tall columns. The resulting diagram has
+exactly one column index for each tall column, even if no short column was removed. -/
+theorem markedBound_of_tall (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
+    (hq : Admissible D n q) (ht : Tight D γ Z)
+    (ih : ∀ B : Finset (Cell m (tallCols D Z.card).card), Skew B →
+      B.card = (tall D Z.card).card → ∀ p : Factors m (tallCols D Z.card).card,
+      Admissible B n p → (∑ i, tallContent D γ Z i) + 2 = B.card →
+      MarkedBound B p (tallContent D γ Z)) : MarkedBound D q γ := by
   classical
   by_cases hz : markedMatrix D q γ = 0
   · intro x y hx
@@ -100,16 +101,30 @@ theorem markedBound_of_tight (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
   obtain ⟨i, j, hij⟩ : ∃ i j, markedMatrix D q γ i j ≠ 0 := by
     by_contra! h
     exact hz (Matrix.ext h)
-  obtain ⟨Z, ht, hshort⟩ := hs
-  have ht' : Tight D γ Z := ht
-  have hl := (marked_support ht' hq hij).1
+  have hl := (marked_support ht hq hij).1
   have hb : MarkedBound (tall D Z.card) q (tallContent D γ Z) := by
-    apply markedBound_filter_columns q _ hD hq (tallCols D Z.card)
-    intro u B hB hc p hp
-    exact ih B hB (hc.trans_lt (tall_card_lt _ hshort)) p hp _
-      ((ht'.tall_degree hγ).trans hc.symm)
+    obtain ⟨e, B, hB, he⟩ := compress_columns hD (tallCols D Z.card)
+    change B.map (colMap e) = tall D Z.card at he
+    have hc : B.card = (tall D Z.card).card := by rw [← he, card_map]
+    rw [← he]
+    apply MarkedBound.colMap
+    refine ih B hB hc _ (col_admissible e ?_) ((ht.tall_degree hγ).trans hc.symm)
+    rw [he]
+    exact hq.mono (filter_subset _ _)
   let f (i : Request D n) := if h : AllowedRequest Z i then some (tallRequest Z i h) else none
   exact reverse_cauchy_schwarz_of_partial_pullback _ _ f _
-    (fillingSum_nonneg (hq.mono (filter_subset _ _)) _) (markedMatrix_split hD ht' hq hl) hb
+    (fillingSum_nonneg (hq.mono (filter_subset _ _)) _) (markedMatrix_split hD ht hq hl) hb
+
+/-- At a tight split, induction on the number of cells suffices. -/
+theorem markedBound_of_tight (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
+    (hq : Admissible D n q) (hs : TightSplit D γ)
+    (ih : ∀ {u : ℕ} (B : Finset (Cell m u)), Skew B → B.card < D.card →
+      ∀ p : Factors m u, Admissible B n p →
+        ∀ δ : Fin n → ℕ, (∑ i, δ i) + 2 = B.card → MarkedBound B p δ) :
+    MarkedBound D q γ := by
+  obtain ⟨Z, ht, hshort⟩ := hs
+  apply markedBound_of_tall hD hγ hq (Z := Z) ht
+  intro B hB hc p hp hdeg
+  exact ih B hB (hc.trans_lt (tall_card_lt _ hshort)) p hp _ hdeg
 
 end FlaggedSkewSchur

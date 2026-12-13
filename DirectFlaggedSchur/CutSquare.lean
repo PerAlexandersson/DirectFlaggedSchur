@@ -23,11 +23,15 @@ open Finset Matrix
 
 variable {m w n : ℕ} {D : Finset (Cell m w)} {γ : Fin (n + 1) → ℕ} {q : Factors m w}
 
-/-- Orthogonal tests on the two smaller marked problems imply the full
-bound for this cut. The bottom and top need no connectivity assumption
-beyond the upper connectivity proved for diagrams without a tight split. -/
-theorem markedBound_of_cut (hD : Skew D) (hn : 0 < n) (hq : Admissible D (n + 1) q)
-    (hγ : (∑ i, γ i) + 2 = D.card) (hnt : ¬ TightSplit D γ)
+/-- Connectivity through shared middle vertices, expressed by constant functions. -/
+@[expose] def TopConnected (D : Finset (Cell m w)) (γ : Fin (n + 1) → ℕ) : Prop :=
+  ∀ h : ↥(cutRank D γ 2) → ℝ,
+    (∀ s : ↥(cutRank D γ 1), ∀ t u : ↥(cutRank D γ 2),
+      s.val ⊆ t.val → s.val ⊆ u.val → h t = h u) → ∀ t u, h t = h u
+
+/-- On a connected cut the two orthogonal tests imply the marked bound. -/
+theorem markedBound_of_connected_cut (hD : Skew D) (hn : 0 < n) (hq : Admissible D (n + 1) q)
+    (hγ : (∑ i, γ i) + 2 = D.card) (hc : TopConnected D γ)
     (f g : ↥(cutRank D γ 1) → (Request D (n + 1) → ℝ) →ₗ[ℝ] ℝ)
     (hlocal : ∀ x : Request D (n + 1) → ℝ,
       ∃ (A : ↥(cutRank D γ 2) → ℝ) (B : ↥(cutRank D γ 0) → ℝ),
@@ -47,7 +51,6 @@ theorem markedBound_of_cut (hD : Skew D) (hn : 0 < n) (hq : Admissible D (n + 1)
   apply reverse_cauchy_schwarz_of_nonpos_on_ker _ (markedMatrix_isSymm D q γ) L
   intro x hx
   obtain ⟨A, B, he, ha, hb⟩ := hlocal x
-  have hc := top_connected hD hγ hnt
   have hs := restricted_square edge edge (lowerMass q) (fun _ ↦ 1)
     (leftTotal q) rightTotal rankSwitch edge_nonneg edge_nonneg
     (bottom_mass_pos hD hn hq) (fun _ ↦ zero_lt_one) (fun _ ↦ rfl)
@@ -60,5 +63,22 @@ theorem markedBound_of_cut (hD : Skew D) (hn : 0 < n) (hq : Admissible D (n + 1)
   rw [he]
   simpa only [one_mul, hx, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
     zero_pow, zero_div] using hs
+
+/-- Orthogonal tests on the two smaller marked problems imply the full
+bound for this cut. The bottom and top need no connectivity assumption
+beyond the upper connectivity proved for diagrams without a tight split. -/
+theorem markedBound_of_cut (hD : Skew D) (hn : 0 < n) (hq : Admissible D (n + 1) q)
+    (hγ : (∑ i, γ i) + 2 = D.card) (hnt : ¬ TightSplit D γ)
+    (f g : ↥(cutRank D γ 1) → (Request D (n + 1) → ℝ) →ₗ[ℝ] ℝ)
+    (hlocal : ∀ x : Request D (n + 1) → ℝ,
+      ∃ (A : ↥(cutRank D γ 2) → ℝ) (B : ↥(cutRank D γ 0) → ℝ),
+        x ⬝ᵥ markedMatrix D q γ *ᵥ x =
+          (∑ t, A t) + 2 * (∑ i, f i x * g i x) + (∑ s, lowerMass q s * B s) ∧
+        (∀ t, LocalBlock edge (fun i ↦ edge i t) (lowerMass q) (leftTotal q)
+          (fun i ↦ f i x) (fun s ↦ rankSwitch s t) (A t)) ∧
+        ∀ s, LocalBlock (fun t i ↦ edge i t) (edge s) (fun _ ↦ 1) rightTotal
+          (fun i ↦ g i x) (rankSwitch s) (B s)) :
+    MarkedBound D q γ := by
+  exact markedBound_of_connected_cut hD hn hq hγ (top_connected hD hγ hnt) f g hlocal
 
 end FlaggedSkewSchur

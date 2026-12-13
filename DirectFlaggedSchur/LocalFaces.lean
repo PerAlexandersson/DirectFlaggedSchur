@@ -8,6 +8,8 @@ module
 public import DirectFlaggedSchur.IncidentBlock
 public import DirectFlaggedSchur.CutComparison
 public import DirectFlaggedSchur.CutInduction
+public import DirectFlaggedSchur.GreedyCut
+import DirectFlaggedSchur.MarkedSingle
 import DirectFlaggedSchur.OuterRow
 import DirectFlaggedSchur.InnerRow
 import DirectFlaggedSchur.SwitchKernel
@@ -91,16 +93,55 @@ private theorem inner_diag (hγ : (∑ a, γ a) + 2 = D.card) (q : Factors m w)
     simpa only [innerRequest, dite_eq_left hi, innerCorner, he] using h.le
   · simp [switchMatrix, edge, hi, innerRequest, twice]
 
-/-- Every last-letter cut satisfies both local comparisons. -/
-theorem localCutComparison : LocalCutComparison := by
-  intro m w n D γ q hD hn hq hγ _ hl hr
+/-- The entry comparisons hold even when there is a tight set of letters. -/
+theorem localCutComparison_all :
+  ∀ {m w n : ℕ} {D : Finset (Cell m w)} {γ : Fin (n + 1) → ℕ} {q : Factors m w},
+    Skew D → 0 < n → Admissible D (n + 1) q → (∑ i, γ i) + 2 = D.card →
+    (∀ t : ↥(cutRank D γ 2), MarkedBound t.val q (γ ∘ Fin.castSucc)) →
+    (∀ s : ↥(cutRank D γ 0), MarkedBound (D \ s.val) q (fun _ : Fin 1 ↦ γ (Fin.last n))) →
+    ∃ f g : ↥(cutRank D γ 1) → (Request D (n + 1) → ℝ) →ₗ[ℝ] ℝ,
+      ∀ x : Request D (n + 1) → ℝ,
+      ∃ (A : ↥(cutRank D γ 2) → ℝ) (B : ↥(cutRank D γ 0) → ℝ),
+        x ⬝ᵥ markedMatrix D q γ *ᵥ x =
+          (∑ t, A t) + 2 * (∑ i, f i x * g i x) + (∑ s, lowerMass q s * B s) ∧
+        (∀ t, LocalBlock edge (fun i ↦ edge i t) (lowerMass q) (leftTotal q)
+          (fun i ↦ f i x) (fun s ↦ rankSwitch s t) (A t)) ∧
+        ∀ s, LocalBlock (fun t i ↦ edge i t) (edge s) (fun _ ↦ 1) rightTotal
+          (fun i ↦ g i x) (rankSwitch s) (B s) := by
+  intro m w n D γ q hD hn hq hγ hl hr
   refine ⟨leftEval q γ, rightEval q γ, fun x ↦ ⟨fun t ↦ x ⬝ᵥ leftBlock q γ t *ᵥ x,
     fun s ↦ x ⬝ᵥ rightBlock q γ s *ᵥ x, cut_quadratic hD hn hq hγ x, ?_, ?_⟩⟩
   · exact fun t ↦ leftLocalBlock hD hn hq t (hl t) (outer_off hn hq t) (outer_diag hn hq t) x
   · exact fun s ↦ rightLocalBlock hD hγ q s (hr s) (inner_off hγ q s) (inner_diag hγ q s) x
 
-/-- The weighted marked inequality holds on every skew diagram. -/
-theorem weightedMarked : WeightedMarkedTheorem :=
-  weightedMarked_of_localCut localCutComparison
+/-- The local comparison for cuts without a tight split. -/
+theorem localCutComparison : LocalCutComparison := by
+  intro m w n D γ q hD hn hq hγ _
+  exact localCutComparison_all hD hn hq hγ
+
+/-- We induct only on the alphabet size. If the last letter saturates the
+tall columns, the top strip is unique and the same cut argument applies. -/
+theorem weightedMarked : WeightedMarkedTheorem := by
+  intro m w n hn
+  induction n generalizing w with
+  | zero => lia
+  | succ n ih =>
+    intro D hD q hq γ hγ
+    by_cases hn' : 0 < n
+    · apply markedBound_of_greedy hD hq hγ
+      intro u B p δ hB hp hδ hc
+      have hl (t : ↥(cutRank B δ 2)) : MarkedBound t.val p (δ ∘ Fin.castSucc) := by
+        obtain ⟨hr, ht⟩ := mem_cutRank.mp t.property
+        exact ih hn' t.val (hr.1.skew hB) p ((hp.of_le (Nat.le_succ n)).mono hr.1.1)
+          _ ht.symm
+      have hr (s : ↥(cutRank B δ 0)) :
+          MarkedBound (B \ s.val) p (fun _ : Fin 1 ↦ δ (Fin.last n)) := by
+        obtain ⟨hs, he⟩ := mem_cutRank.mp s.property
+        apply markedBound_single _ (hs.1.complement_skew hB)
+        simpa using (cut_size hδ hs.1.1 he).symm
+      obtain ⟨f, g, hfg⟩ := localCutComparison_all hB hn' hp hδ hl hr
+      exact markedBound_of_connected_cut hB hn' hp hδ hc f g hfg
+    · obtain rfl : n = 0 := by lia
+      exact markedBound_single D hD q γ hγ
 
 end FlaggedSkewSchur

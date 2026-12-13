@@ -24,8 +24,7 @@ in [RowEquiv](DirectFlaggedSchur/RowEquiv.lean). At each cut, a row that
 must be full contributes a common factor and an inverse factor for every
 cell in the prefix. This gives the coefficient identity in
 [CellCoefficients](DirectFlaggedSchur/CellCoefficients.lean).
-The proof of the marked inequality uses induction on alphabet size
-and then on diagram size.
+We prove the marked inequality by induction on the alphabet size.
 
 ## The last-letter cut
 
@@ -124,28 +123,27 @@ letters saturates a nonempty short column. This includes the case of
 zero copies of the final letter. In particular, `top_connected_of_extra`
 gives connectivity whenever one more copy of the final letter fits.
 
-In [CutSquare](DirectFlaggedSchur/CutSquare.lean) we apply the square
-inequality on these ranks, using the switch that permutes the intermediate
-prefixes. For cuts without a tight split, we use the two local block
-tests below. In the tight case, we use the column counts in [TightContent](DirectFlaggedSchur/TightContent.lean)
-and the full matrix factorization below.
+In [GreedyCut](DirectFlaggedSchur/GreedyCut.lean) we reduce both cases
+to a connected cut. If an extra copy fits, we use the strip moves above.
+Otherwise, [SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean) factors
+out the weighted filling count of the short columns. We check the row
+inequalities between the two kinds of columns and prove that any extra
+newly exposed corner contributes zero. Closing the gaps between tall
+columns preserves the whole matrix, including repeated corners, by
+[ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean).
 
-[ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean) lets us apply the
-induction hypothesis to any subfamily of columns. Closing the gaps in
-their indices preserves the whole matrix, including repeated corners.
-
-In [SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean) we factor out the
-weighted filling count of the short columns and restrict the remaining
-requests to the tall diagram. We check the row inequalities between
-columns of the two kinds and prove that any extra newly exposed corner
-has zero contribution.
+After compression the diagram has width $k$ and the largest letter has
+multiplicity $k$. Each top strip must therefore use every column. Its
+columns determine the strip, so there is at most one top vertex. Thus
+the same connectivity test holds even if we removed no columns.
 
 ## Completing the induction
 
-[CutInduction](DirectFlaggedSchur/CutInduction.lean) combines the one-letter
-case, the factorization and the square inequality. We prove the local block comparisons
-in [LocalFaces](DirectFlaggedSchur/LocalFaces.lean).
-Thus we obtain the stronger theorem `FlaggedSkewSchur.weightedMarked`
+We apply [CutSquare](DirectFlaggedSchur/CutSquare.lean) in both cases.
+In [LocalFaces](DirectFlaggedSchur/LocalFaces.lean) we check the local
+blocks even in the presence of tight sets. At a top vertex we invoke
+induction on the smaller alphabet. At a bottom vertex we use the
+one-letter theorem. This proves `FlaggedSkewSchur.weightedMarked`
 for all admissible factors and skew diagrams. We then apply
 [`weakFlagTheorem_of_marked`](DirectFlaggedSchur.lean#L59-L71) to obtain the main theorem.
 
@@ -172,7 +170,7 @@ The package pins Lean and Mathlib v4.35.0. We use the Lorentzian
 predicate from [RealRooted](https://github.com/PerAlexandersson/RealRooted).
 LeanLGV is also pinned in the dependency graph.
 
-The audit checks the transitive axioms of 158 declarations, including
+The audit checks the transitive axioms of 164 declarations, including
 the final theorem, the weighted marked bound, the restricted square
 inequality, support exchange and convergence. It rejects imports of the
 earlier proof modules and checks that the padded theorem is absent from

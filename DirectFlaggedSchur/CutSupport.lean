@@ -10,6 +10,7 @@ public import DirectFlaggedSchur.MarkedCut
 import DirectFlaggedSchur.CellColumns
 import DirectFlaggedSchur.PlacementMono
 import DirectFlaggedSchur.RightCapacity
+import DirectFlaggedSchur.ReservationEntry
 
 /-! # Discarded vertices contribute zero -/
 
@@ -34,6 +35,18 @@ private theorem fits_of_reservedSum_ne_zero {A : Finset (Cell m w)} (hq : Admiss
   intro i
   simp only [Finsupp.coe_equivFunOnFinite_symm, he]
   exact hγ i
+
+/-- The prescribed letters of a nonzero marked entry fit in the original diagram. -/
+theorem fits_of_marked_ne_zero (hq : Admissible D n q) {γ : Fin n → ℕ}
+    {i j : Request D n} (h : markedMatrix D q γ i j ≠ 0) :
+    Fits (height D) (Finsupp.equivFunOnFinite.symm γ) := by
+  classical
+  change markedEntry D q γ i j ≠ 0 at h
+  rw [markedEntry_eq_reserved] at h
+  obtain ⟨y, _, hn⟩ := exists_ne_zero_of_sum_ne_zero h
+  have hs : D \ booked i j y false ⊆ D := sdiff_subset
+  have hle := (addRequest_ge γ i).trans (addRequest_ge (addRequest γ i) j)
+  exact (fits_of_reservedSum_ne_zero (hq.mono hs) γ _ hle hn).mono (height_mono hs) le_rfl
 
 /-- A nonzero summand gives a placement on the left and enough distinct
 columns for the copies of the final letter on the right. -/
