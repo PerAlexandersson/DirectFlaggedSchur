@@ -18,32 +18,27 @@ open Finset
 
 variable {S M T : Type} [Fintype S] [Fintype M] [Fintype T]
 
-/-- Edge coordinates at opposite ends sum to `z`. After switching one mixed term,
-each chain contributes its weight times `z²` plus a nonnegative square. -/
-theorem switch_split_excess (B : S → M → ℝ) (E : M → T → ℝ) (l : S → ℝ) (r : T → ℝ)
-    (τ : S → T → Equiv.Perm M) (hB : ∀ s i, 0 ≤ B s i) (hE : ∀ i t, 0 ≤ E i t)
-    (hl : ∀ s, 0 < l s) (hr : ∀ t, 0 < r t)
+/-- The four products come from the successive visits to the endpoints and
+middle vertices. When the switch fixes a chain, both middle visits coincide. -/
+theorem switch_walk (a b c d z : ℝ) (h : a - b = c - d) :
+    a * c + (z - a) * (z - b) + b * d + (z - c) * (z - d) =
+      z * z + (z - a - d) ^ 2 := by
+  rw [show a = c - d + b from (sub_eq_iff_eq_add).mp h]
+  ring
+
+/-- The switch gives an exact identity even for signed weights.
+Only the two middle vertices of each switched chain need to agree on a − b. -/
+theorem switch_identity (B : S → M → ℝ) (E : M → T → ℝ) (l : S → ℝ) (r : T → ℝ)
+    (τ : S → T → Equiv.Perm M)
     (hp : ∀ s t i, B s (τ s t i) * E (τ s t i) t = B s i * E i t)
     (a : M → T → ℝ) (b : S → M → ℝ) (z : ℝ)
-    (h : ∀ s t i j, a i t - b s i = a j t - b s j) :
-    (∑ i, (∑ t, E i t * r t * z) * (∑ s, B s i * l s * z)) ≤
+    (h : ∀ s t i, a i t - b s i = a (τ s t i) t - b s (τ s t i)) :
+    (∑ i, (∑ t, E i t * r t * z) * (∑ s, B s i * l s * z)) +
+      (∑ t, ∑ s, ∑ i, l s * r t * (B s i * E i t) * (z - a i t - b s (τ s t i)) ^ 2) =
       (∑ t, r t * ∑ s, l s * ∑ i, B s i * E i t * (a i t * a (τ s t i) t)) +
       2 * (∑ i, (∑ t, E i t * r t * (z - a i t)) * (∑ s, B s i * l s * (z - b s i))) +
       ∑ s, l s * ∑ t, r t * ∑ i, B s i * E i t * (b s i * b s (τ s t i)) := by
   let w (s : S) (t : T) (i : M) := l s * r t * (B s i * E i t)
-  have haa : (∑ t, r t * ∑ s, l s * ∑ i, B s i * E i t * (a i t * a (τ s t i) t)) =
-      ∑ t, ∑ s, ∑ i, w s t i * (a i t * a (τ s t i) t) := by
-    simp only [mul_sum]
-    refine sum_congr rfl fun t _ ↦ sum_congr rfl fun s _ ↦ sum_congr rfl fun i _ ↦ ?_
-    dsimp only [w]
-    ring
-  have hbb : (∑ s, l s * ∑ t, r t * ∑ i, B s i * E i t * (b s i * b s (τ s t i))) =
-      ∑ t, ∑ s, ∑ i, w s t i * (b s i * b s (τ s t i)) := by
-    simp only [mul_sum]
-    rw [sum_comm]
-    refine sum_congr rfl fun t _ ↦ sum_congr rfl fun s _ ↦ sum_congr rfl fun i _ ↦ ?_
-    dsimp only [w]
-    ring
   have hab (u : M → T → ℝ) (v : S → M → ℝ) :
       (∑ i, (∑ t, E i t * r t * u i t) * (∑ s, B s i * l s * v s i)) =
       ∑ t, ∑ s, ∑ i, w s t i * (u i t * v s i) := by
@@ -56,32 +51,37 @@ theorem switch_split_excess (B : S → M → ℝ) (E : M → T → ℝ) (l : S �
     refine sum_congr rfl fun s _ ↦ sum_congr rfl fun i _ ↦ ?_
     dsimp only [w]
     ring
-  have hswap : (∑ t, ∑ s, ∑ i, w s t i * ((z - a i t) * (z - b s i))) =
-      ∑ t, ∑ s, ∑ i, w s t i * ((z - a (τ s t i) t) * (z - b s (τ s t i))) := by
-    refine sum_congr rfl fun t _ ↦ sum_congr rfl fun s _ ↦ ?_
-    calc
-      _ = ∑ i, w s t (τ s t i) * ((z - a (τ s t i) t) * (z - b s (τ s t i))) :=
-        (Equiv.sum_comp (τ s t) (fun i ↦ w s t i * ((z - a i t) * (z - b s i)))).symm
-      _ = _ := sum_congr rfl fun i _ ↦ by simp only [w, hp]
-  have htwo : 2 * (∑ t, ∑ s, ∑ i, w s t i * ((z - a i t) * (z - b s i))) =
-      (∑ t, ∑ s, ∑ i, w s t i * ((z - a i t) * (z - b s i))) +
-      ∑ t, ∑ s, ∑ i, w s t i * ((z - a (τ s t i) t) * (z - b s (τ s t i))) := by
+  let F (s : S) (t : T) (i : M) := w s t i * ((z - a i t) * (z - b s i))
+  have hswap : 2 * (∑ t, ∑ s, ∑ i, F s t i) =
+      (∑ t, ∑ s, ∑ i, F s t i) + ∑ t, ∑ s, ∑ i, F s t (τ s t i) := by
     rw [two_mul]
-    exact congrArg (_ + ·) hswap
-  rw [hab (fun _ _ ↦ z) (fun _ _ ↦ z), haa, hab (fun i t ↦ z - a i t)
-    (fun s i ↦ z - b s i), hbb, htwo]
+    exact congrArg (_ + ·) (sum_congr rfl fun t _ ↦ sum_congr rfl fun s _ ↦
+      (Equiv.sum_comp (τ s t) (F s t)).symm)
+  rw [hab (fun _ _ ↦ z) (fun _ _ ↦ z), hab (fun i t ↦ z - a i t) (fun s i ↦ z - b s i), hswap]
+  simp only [mul_sum]
+  conv_rhs => rhs; rw [sum_comm]
   simp only [← sum_add_distrib]
-  refine sum_le_sum fun t _ ↦ sum_le_sum fun s _ ↦ sum_le_sum fun i _ ↦ ?_
-  have hw : 0 ≤ w s t i := mul_nonneg (mul_nonneg (hl s).le (hr t).le)
-    (mul_nonneg (hB s i) (hE i t))
-  have he : a i t + b s (τ s t i) = a (τ s t i) t + b s i :=
-    sub_eq_sub_iff_add_eq_add.mp (h s t i (τ s t i))
-  calc
-    _ ≤ w s t i * (z * z + (z - (a i t + b s (τ s t i))) ^ 2) :=
-      mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (sq_nonneg _)) hw
-    _ = w s t i * (z * z + (z - (a i t + b s (τ s t i))) *
-        (z - (a (τ s t i) t + b s i))) := by rw [pow_two, ← he]
-    _ = _ := by ring
+  refine sum_congr rfl fun t _ ↦ sum_congr rfl fun s _ ↦ sum_congr rfl fun i _ ↦ ?_
+  simp only [F, w, hp]
+  rw [← mul_add, ← switch_walk _ _ _ _ _ (h s t i)]
+  ring
+
+/-- Edge coordinates at opposite ends sum to `z`. After switching one mixed term,
+each chain contributes its weight times `z²` plus a nonnegative square. -/
+theorem switch_split_excess (B : S → M → ℝ) (E : M → T → ℝ) (l : S → ℝ) (r : T → ℝ)
+    (τ : S → T → Equiv.Perm M) (hB : ∀ s i, 0 ≤ B s i) (hE : ∀ i t, 0 ≤ E i t)
+    (hl : ∀ s, 0 < l s) (hr : ∀ t, 0 < r t)
+    (hp : ∀ s t i, B s (τ s t i) * E (τ s t i) t = B s i * E i t)
+    (a : M → T → ℝ) (b : S → M → ℝ) (z : ℝ)
+    (h : ∀ s t i j, a i t - b s i = a j t - b s j) :
+    (∑ i, (∑ t, E i t * r t * z) * (∑ s, B s i * l s * z)) ≤
+      (∑ t, r t * ∑ s, l s * ∑ i, B s i * E i t * (a i t * a (τ s t i) t)) +
+      2 * (∑ i, (∑ t, E i t * r t * (z - a i t)) * (∑ s, B s i * l s * (z - b s i))) +
+      ∑ s, l s * ∑ t, r t * ∑ i, B s i * E i t * (b s i * b s (τ s t i)) := by
+  rw [← switch_identity B E l r τ hp a b z (fun s t i ↦ h s t i (τ s t i))]
+  refine le_add_of_nonneg_right (sum_nonneg fun t _ ↦ sum_nonneg fun s _ ↦
+    sum_nonneg fun i _ ↦ mul_nonneg ?_ (sq_nonneg _))
+  exact mul_nonneg (mul_nonneg (hl s).le (hr t).le) (mul_nonneg (hB s i) (hE i t))
 
 /-- A weight-preserving switch pairs the mixed terms so that the excess is a sum of squares. -/
 theorem switch_excess (B : S → M → ℝ) (E : M → T → ℝ) (l : S → ℝ) (r : T → ℝ)

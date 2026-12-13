@@ -53,19 +53,20 @@ variable [Nonempty M]
     (A : T → ℝ) (D : S → ℝ) (f g : M → ℝ)
     (hA : ∀ t, LocalBlock B (fun i ↦ E i t) l L f (fun s ↦ τ s t) (A t))
     (hD : ∀ s, LocalBlock (fun t i ↦ E i t) (B s) r R g (τ s) (D s))
-include hB hE hl hr hL hR hLp hRp hc hp hA hD
+include hl hr hL hR hLp hRp hp hA hD
 
-/-- The extended form is nonpositive on the hyperplane C + zW = 0.
-The same vertex labels give both the equation and the inequality. -/
-theorem vertex_minimum :
-    ∃ z : ℝ, (∑ i, (R i * f i + L i * g i)) + z * (∑ i, L i * R i) = 0 ∧
-      (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
-      2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) ≤ 0 := by
-  obtain ⟨x, y, v, z, hy, hv, hx⟩ :=
-    cut_labels B E l r L R hB hE hl hr hLp hRp hc f g
-  let a (i t) := y t - x i
-  let b (s i) := v s - x i
-  refine ⟨z, cut_balance (a := a) (b := b) hL hR hy hv hx, ?_⟩
+omit [Nonempty M] in
+/-- For any solution of the local equations we can keep all the switch squares.
+Connectivity is needed only to find a solution. -/
+theorem cut_remainder (a : M → T → ℝ) (b : S → M → ℝ) (z : ℝ)
+    (h : ∀ s t i, a i t - b s i = a (τ s t i) t - b s (τ s t i))
+    (hy : ∀ t, ∑ i, E i t * (f i + L i * a i t) = 0)
+    (hv : ∀ s, ∑ i, B s i * (g i + R i * b s i) = 0)
+    (hx : ∀ i, R i * (f i + L i * z - ∑ s, B s i * l s * b s i) +
+      L i * (g i + R i * z - ∑ t, E i t * r t * a i t) = 0) :
+    (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
+      2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) +
+      (∑ t, ∑ s, ∑ i, l s * r t * (B s i * E i t) * (z - a i t - b s (τ s t i)) ^ 2) ≤ 0 := by
   let U (i) := ∑ s, B s i * l s * b s i
   let V (i) := ∑ t, E i t * r t * a i t
   have htop := sum_le_sum (s := univ) fun t _ ↦ mul_le_mul_of_nonneg_left
@@ -84,8 +85,7 @@ theorem vertex_minimum :
     linarith only [h]
   have hmid := sum_le_sum (s := univ) fun i _ ↦ hi i
   simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum] at hmid
-  have hex := switch_split_excess B E l r τ hB hE hl hr hp a b z
-    (by intros; unfold a b; ring)
+  have hex := switch_identity B E l r τ hp a b z h
   have ha (i) : ∑ t, E i t * r t * (z - a i t) = R i * z - V i := by
     simp only [mul_sub, sum_sub_distrib, ← sum_mul, hR, V]
   have hb (i) : ∑ s, B s i * l s * (z - b s i) = L i * z - U i := by
@@ -94,6 +94,25 @@ theorem vertex_minimum :
   simp only [ha, hb, ← sum_mul, hL, hR, mass, ← mul_sum] at hex
   rw [sum_add_distrib]
   linarith only [htop, hbot, hmid, hex]
+
+include hB hE hc
+
+/-- The extended form is nonpositive on the hyperplane C + zW = 0.
+The same vertex labels give both the equation and the inequality. -/
+theorem vertex_minimum :
+    ∃ z : ℝ, (∑ i, (R i * f i + L i * g i)) + z * (∑ i, L i * R i) = 0 ∧
+      (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
+      2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) ≤ 0 := by
+  obtain ⟨x, y, v, z, hy, hv, hx⟩ :=
+    cut_labels B E l r L R hB hE hl hr hLp hRp hc f g
+  let a (i t) := y t - x i
+  let b (s i) := v s - x i
+  refine ⟨z, cut_balance (a := a) (b := b) hL hR hy hv hx, ?_⟩
+  have bound := cut_remainder B E l r L R τ hl hr hL hR hLp hRp hp A D f g hA hD a b z
+    (by intros; unfold a b; ring) hy hv hx
+  refine le_trans (le_add_of_nonneg_right ?_) bound
+  refine sum_nonneg fun t _ ↦ sum_nonneg fun s _ ↦ sum_nonneg fun i _ ↦ mul_nonneg ?_ (sq_nonneg _)
+  exact mul_nonneg (mul_nonneg (hl s).le (hr t).le) (mul_nonneg (hB s i) (hE i t))
 
 /-- For each input to the local forms we can choose the extra coordinate
 so that the extended quadratic form is nonpositive. -/
