@@ -123,4 +123,36 @@ theorem cut_labels [Nonempty M] (B : S → M → ℝ) (E : M → T → ℝ)
     simp only [← neg_sub (φ (inl i)), mul_neg, sum_neg_distrib, mul_assoc]
     linarith only [h]
 
+private theorem sum_endpoint_equations (E : M → T → ℝ) (r : T → ℝ) (L R f : M → ℝ)
+    (a : M → T → ℝ) (hR : ∀ i, ∑ t, E i t * r t = R i)
+    (h : ∀ t, ∑ i, E i t * (f i + L i * a i t) = 0) :
+    ∑ i, (R i * f i + L i * ∑ t, E i t * r t * a i t) = 0 := by
+  calc
+    _ = ∑ i, ∑ t, r t * (E i t * (f i + L i * a i t)) := by
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [← hR i, sum_mul, mul_sum, ← sum_add_distrib]
+      exact sum_congr rfl fun t _ ↦ by ring
+    _ = 0 := by rw [sum_comm]; simp only [← mul_sum, h, mul_zero, sum_const_zero]
+
+/-- Every solution of the vertex equations gives the minimizing coordinate.
+Summing the equations cancels the contributions of the two ends of each edge. -/
+theorem cut_balance {B : S → M → ℝ} {E : M → T → ℝ} {l : S → ℝ} {r : T → ℝ}
+    {L R f g : M → ℝ} {a : M → T → ℝ} {b : S → M → ℝ} {z : ℝ}
+    (hL : ∀ i, ∑ s, B s i * l s = L i) (hR : ∀ i, ∑ t, E i t * r t = R i)
+    (ht : ∀ t, ∑ i, E i t * (f i + L i * a i t) = 0)
+    (hs : ∀ s, ∑ i, B s i * (g i + R i * b s i) = 0)
+    (hn : ∀ i, R i * (f i + L i * z - ∑ s, B s i * l s * b s i) +
+      L i * (g i + R i * z - ∑ t, E i t * r t * a i t) = 0) :
+    (∑ i, (R i * f i + L i * g i)) + z * (∑ i, L i * R i) = 0 := by
+  have top := sum_endpoint_equations E r L R f a hR ht
+  have bot := sum_endpoint_equations (fun i s ↦ B s i) l R L g (fun i s ↦ b s i) hL hs
+  have mid := sum_eq_zero (s := univ) (fun i _ ↦ hn i)
+  have total := congrArg₂ (· + ·) (congrArg₂ (· + ·) top bot) mid
+  simp only [← sum_add_distrib, add_zero] at total
+  refine (mul_eq_zero.mp ?_).resolve_left (two_ne_zero (α := ℝ))
+  conv_lhs => rhs; rw [mul_sum, ← sum_add_distrib]
+  rw [mul_sum]
+  refine Eq.trans ?_ total
+  exact sum_congr rfl fun i _ ↦ by ring
+
 end FlaggedSkewSchur
