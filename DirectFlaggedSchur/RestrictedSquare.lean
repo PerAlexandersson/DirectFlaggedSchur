@@ -7,7 +7,7 @@ module
 
 public import DirectFlaggedSchur.LocalBlock
 public import DirectFlaggedSchur.SwitchExcess
-import Mathlib.Tactic.FieldSimp
+public import DirectFlaggedSchur.CutLabels
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -16,8 +16,8 @@ import Mathlib.Tactic.Ring
 
 The matrices of incidence weights between consecutive ranks are `B` and `E`.
 At fixed endpoints the switch permutes the middle rank, preserving the
-product of the two incidence weights. The connectedness condition involves
-only upper vertices joined through a common middle vertex.
+product of the two incidence weights. We solve for all the vertex labels at once.
+Connectivity of the top rank through middle vertices suffices in the application.
 -/
 
 public section
@@ -28,23 +28,82 @@ open Finset
 
 variable {S M T : Type} [Fintype S] [Fintype M] [Fintype T]
 
-omit [Fintype S] in
-private theorem lower_potential (B : S → M → ℝ) (R g x : M → ℝ)
-    (h : ∀ s, 0 < ∑ i, B s i * R i) :
-    ∃ z : S → ℝ, ∀ s, ∑ i, B s i * (g i + R i * (z s - x i)) = 0 := by
-  let z (s : S) := (∑ i, B s i * (R i * x i - g i)) / (∑ i, B s i * R i)
-  refine ⟨z, fun s ↦ ?_⟩
-  have he (i) : B s i * (g i + R i * (z s - x i)) =
-      z s * (B s i * R i) - B s i * (R i * x i - g i) := by ring
-  simp only [he, sum_sub_distrib, ← mul_sum]
-  exact sub_eq_zero.mpr (div_mul_cancel₀ _ (h s).ne')
-
 private theorem swap_weighted (E : M → T → ℝ) (r : T → ℝ) (f : M → ℝ) (a : M → T → ℝ) :
     ∑ t, r t * (2 * ∑ i, E i t * f i * a i t) =
       2 * ∑ i, f i * ∑ t, E i t * r t * a i t := by
   simp only [mul_sum]
   rw [sum_comm]
   exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
+
+private theorem middle_nonpos {L R F G : ℝ} (hL : 0 < L) (hR : 0 < R)
+    (h : R * F + L * G = 0) : F * G ≤ 0 := by
+  apply nonpos_of_mul_nonpos_right _ hR
+  linarith only [congrArg (· * G) h, mul_nonneg hL.le (sq_nonneg G)]
+
+/-- For each input to the local forms we can choose the extra coordinate
+so that the extended quadratic form is nonpositive. -/
+theorem vertex_nonpos [Nonempty M]
+    (B : S → M → ℝ) (E : M → T → ℝ) (l : S → ℝ) (r : T → ℝ)
+    (L R : M → ℝ) (τ : S → T → Equiv.Perm M)
+    (hB : ∀ s i, 0 ≤ B s i) (hE : ∀ i t, 0 ≤ E i t)
+    (hl : ∀ s, 0 < l s) (hr : ∀ t, 0 < r t)
+    (hL : ∀ i, ∑ s, B s i * l s = L i) (hR : ∀ i, ∑ t, E i t * r t = R i)
+    (hLp : ∀ i, 0 < L i) (hRp : ∀ i, 0 < R i)
+    (hc : CutConnected B E)
+    (hp : ∀ s t i, B s (τ s t i) * E (τ s t i) t = B s i * E i t)
+    (A : T → ℝ) (D : S → ℝ) (f g : M → ℝ)
+    (hA : ∀ t, LocalBlock B (fun i ↦ E i t) l L f (fun s ↦ τ s t) (A t))
+    (hD : ∀ s, LocalBlock (fun t i ↦ E i t) (B s) r R g (τ s) (D s)) :
+    ∃ z : ℝ, (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
+      2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) ≤ 0 := by
+  obtain ⟨x, y, v, z, hy, hv, hx⟩ :=
+    cut_labels B E l r L R hB hE hl hr hLp hRp hc f g
+  refine ⟨z, ?_⟩
+  let a (i t) := y t - x i
+  let b (s i) := v s - x i
+  let U (i) := ∑ s, B s i * l s * b s i
+  let V (i) := ∑ t, E i t * r t * a i t
+  have htop := sum_le_sum (s := univ) fun t _ ↦ mul_le_mul_of_nonneg_left
+    (hA t (fun i ↦ a i t) (hy t)) (hr t).le
+  have hbot := sum_le_sum (s := univ) fun s _ ↦ mul_le_mul_of_nonneg_left
+    (hD s (b s) (hv s)) (hl s).le
+  have hfg := swap_weighted E r f a
+  have hgb := swap_weighted (fun i s ↦ B s i) l g (fun i s ↦ b s i)
+  simp only [mul_add, sum_add_distrib, mul_zero, sum_const_zero, hfg] at htop
+  simp only [mul_add, sum_add_distrib, mul_zero, sum_const_zero, hgb] at hbot
+  simp only [mul_comm (E _ _) (B _ _)] at hbot
+  have hi (i) : f i * g i + z * (R i * f i + L i * g i) ≤
+      f i * V i + g i * U i - (R i * z - V i) * (L i * z - U i) := by
+    have h : (f i + L i * z - U i) * (g i + R i * z - V i) ≤ 0 :=
+      middle_nonpos (hLp i) (hRp i) (hx i)
+    linarith only [h]
+  have hmid := sum_le_sum (s := univ) fun i _ ↦ hi i
+  simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum] at hmid
+  have hex := switch_split_excess B E l r τ hB hE hl hr hp a b z
+    (by intros; unfold a b; ring)
+  have ha (i) : ∑ t, E i t * r t * (z - a i t) = R i * z - V i := by
+    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hR, V]
+  have hb (i) : ∑ s, B s i * l s * (z - b s i) = L i * z - U i := by
+    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hL, U]
+  have hm : (∑ i, (∑ t, E i t * r t * z) * (∑ s, B s i * l s * z)) =
+      z ^ 2 * (∑ i, L i * R i) := by
+    rw [mul_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [← sum_mul, ← sum_mul, hR, hL]
+    ring
+  rw [hm] at hex
+  simp only [ha, hb] at hex
+  rw [sum_add_distrib]
+  linarith only [htop, hbot, hmid, hex]
+
+/-- Completing the square gives a single linear functional controlling the
+extended form on the entire space, including the extra coordinate. -/
+theorem extended_square {Q C W : ℝ} (hw : 0 < W)
+    (h : ∃ z : ℝ, Q + 2 * z * C + z ^ 2 * W ≤ 0) (u : ℝ) :
+    Q + 2 * u * C + u ^ 2 * W ≤ (C + u * W) ^ 2 / W := by
+  obtain ⟨z, hz⟩ := h
+  rw [le_div_iff₀ hw]
+  linarith only [mul_nonpos_of_nonneg_of_nonpos hw.le hz, sq_nonneg (C + z * W)]
 
 /-- The restricted square estimate with arbitrary positive endpoint masses.
 The hypotheses on `A` and `D` are the orthogonal tests on the local quadratic forms. -/
@@ -64,36 +123,12 @@ theorem restricted_square [Nonempty T]
     (hD : ∀ s, LocalBlock (fun t i ↦ E i t) (B s) r R g (τ s) (D s)) :
     (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) ≤
       (∑ i, (R i * f i + L i * g i)) ^ 2 / ∑ i, L i * R i := by
-  let W := ∑ i, L i * R i
-  let c := (∑ i, (R i * f i + L i * g i)) / W
-  have hbal : c * W = ∑ i, (R i * f i + L i * g i) := div_mul_cancel₀ _ hW.ne'
-  obtain ⟨x, y, hg, hy⟩ := switch_potential E L R r hE hLp hRp hr hR hc f g c hbal
-  obtain ⟨z, hz⟩ := lower_potential B R g x hdown
-  let a (i t) := y t - x i
-  let b (s i) := z s - x i
-  have ha (i) : ∑ t, E i t * r t * a i t = g i := hg i
-  have hex := switch_excess B E l r τ hB hE hl hr hp a b (by intros; unfold a b; ring)
-  simp only [ha] at hex
-  have htop := sum_le_sum (s := univ) fun t _ ↦ mul_le_mul_of_nonneg_left
-    ((hA t).shift hL (fun s i ↦ hp s t i) (fun i ↦ a i t) c (hy t)) (hr t).le
-  have hbot := sum_le_sum (s := univ) fun s _ ↦ mul_le_mul_of_nonneg_left
-    (hD s (b s) (hz s)) (hl s).le
-  have hweight : (∑ t, r t * (c ^ 2 * ∑ i, E i t * L i)) = c ^ 2 * W := by
-    simp only [mul_sum, W]
-    rw [sum_comm]
-    apply sum_congr rfl
-    intro i _
-    rw [← hR i, mul_sum, mul_sum]
-    exact sum_congr rfl fun _ _ ↦ by ring
-  have hfg := swap_weighted E r f a
-  simp only [ha] at hfg
-  have hgb := swap_weighted (fun i s ↦ B s i) l g (fun i s ↦ b s i)
-  rw [hweight] at htop
-  simp only [mul_add, sum_add_distrib, hfg] at htop
-  simp only [mul_add, sum_add_distrib, mul_zero, sum_const_zero, hgb] at hbot
-  rw [← hbal, mul_pow, show (∑ i, L i * R i) = W from rfl, mul_div_assoc,
-    pow_two W, mul_div_cancel_right₀ _ (show W ≠ 0 from hW.ne')]
-  simp only [mul_comm (E _ _) (B _ _)] at hbot
-  linarith only [htop, hbot, hex]
+  have : Nonempty M := by
+    by_contra he
+    have : IsEmpty M := not_nonempty_iff.mp he
+    simp at hW
+  have hconn := cutConnected_of_top B E r R hB hE hR hRp hdown hc
+  have h := vertex_nonpos B E l r L R τ hB hE hl hr hL hR hLp hRp hconn hp A D f g hA hD
+  simpa using extended_square hW h 0
 
 end FlaggedSkewSchur

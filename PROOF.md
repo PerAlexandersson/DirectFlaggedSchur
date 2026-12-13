@@ -29,12 +29,22 @@ and then on diagram size.
 
 ## The last-letter cut
 
-* [Vacancy](DirectFlaggedSchur/Vacancy.lean) gives a tight set of letters
-  when every placement fills a specified column.
+* In [Vacancy](DirectFlaggedSchur/Vacancy.lean) we choose a placement
+  with a vacancy in a shortest possible column. One transfer then makes
+  room in any column that can have a vacancy. The letters common to all
+  such columns form a tight set. If all columns are full, we use the
+  whole alphabet.
 * [StripObstruction](DirectFlaggedSchur/StripObstruction.lean) treats an
   obstruction to moving the last-letter strip. If taking a cell from
   a tallest unselected column prevents the earlier letters from fitting,
   we obtain a tight set containing the last letter and a short column.
+* In [Greedy](DirectFlaggedSchur/Greedy.lean) we prove both assertions
+  for an extra copy of the largest letter. If it fits, `greedy_room`
+  keeps the existing copies fixed and makes room in a tallest unselected
+  column. Otherwise, `greedy_counts` gives one threshold for every
+  placement. The short columns are full. The $k$ tall columns contain
+  $\min(\gamma_i,k)$ copies of each letter $i$, including $k$ copies
+  of the largest letter.
 * [OneLetterBounds](DirectFlaggedSchur/OneLetterBounds.lean) proves the
   matrix inequalities for the three nonzero cases of the one-letter
   argument. In [SingleLetter](DirectFlaggedSchur/SingleLetter.lean)
@@ -55,17 +65,33 @@ and then on diagram size.
   The earlier content fixes the prefix size up to the number of earlier
   letter requests and inner marks. This gives three consecutive ranks,
   including repeated marks in either orientation.
-* [SwitchPotential](DirectFlaggedSchur/SwitchPotential.lean) solves the
-  middle and upper vertex equations. We eliminate the middle variables
-  and solve a weighted graph Laplacian on the upper vertices in
-  [Poisson](DirectFlaggedSchur/Poisson.lean). This step assumes that
-  upper vertices are connected through shared middle neighbors.
-* [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean) proves
-  `restricted_square` for three finite ranks. We assume positive endpoint
-  masses, the incidence and connectivity conditions and the two local
-  orthogonal tests. The switch preserves the product of incidence weights
-  at fixed endpoints. After solving for vertex potentials, we express
-  the excess of the local forms over the glued form as a sum of squares.
+* In [VertexLabels](DirectFlaggedSchur/VertexLabels.lean) we fix one
+  vertex label at zero and introduce one extra coordinate $z$. This gives
+  a square linear system. In the homogeneous system we may change signs
+  so that $z\ge 0$. A largest label then propagates to every neighbor.
+  Connectivity forces all labels to be zero, and one equation with a
+  positive coefficient of $z$ forces $z=0$. Hence we can solve the
+  system for any right-hand side.
+* In [CutLabels](DirectFlaggedSchur/CutLabels.lean) we write one equation
+  at every vertex of the three ranks. Each equation sets the linear
+  term in the corresponding label to zero. This puts each endpoint
+  form on its orthogonal hyperplane. In the middle rank the two factors
+  have a positive weighted sum equal to zero, so their product is nonpositive.
+* In [SwitchExcess](DirectFlaggedSchur/SwitchExcess.lean) the two
+  coordinates on an edge sum to $z$. We permute one copy of the mixed
+  term by the switch. Each chain then contributes its weight times
+  $z^2+(z-a-b^*)^2$, including when the switch fixes the chain.
+* In [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean) we
+  sum the local bounds. For each input, `vertex_nonpos` gives a $z$ with
+  $Q+2zC+z^2W\le 0$. Completing the square gives, for every $u$,
+
+  $$
+  Q+2uC+u^2W\le (C+uW)^2/W.
+  $$
+
+  At $u=0$ we obtain `restricted_square`. We use this estimate in
+  [CutSquare](DirectFlaggedSchur/CutSquare.lean). The two-rank potential
+  and constant-shift lemmas remain available separately.
 * [QuadraticBound](DirectFlaggedSchur/QuadraticBound.lean) deduces the
   matrix criterion from an upper bound by the square of a linear form
   divided by a fixed scalar. In [LocalRestriction](DirectFlaggedSchur/LocalRestriction.lean)
@@ -95,7 +121,8 @@ by decreasing height and break ties from right to left. We exchange
 the first omitted and last selected columns through a common middle
 prefix. Either the upper two ranks are connected or a tight set of
 letters saturates a nonempty short column. This includes the case of
-zero copies of the final letter.
+zero copies of the final letter. In particular, `top_connected_of_extra`
+gives connectivity whenever one more copy of the final letter fits.
 
 In [CutSquare](DirectFlaggedSchur/CutSquare.lean) we apply the square
 inequality on these ranks, using the switch that permutes the intermediate
@@ -145,7 +172,7 @@ The package pins Lean and Mathlib v4.35.0. We use the Lorentzian
 predicate from [RealRooted](https://github.com/PerAlexandersson/RealRooted).
 LeanLGV is also pinned in the dependency graph.
 
-The audit checks the transitive axioms of 146 declarations, including
+The audit checks the transitive axioms of 158 declarations, including
 the final theorem, the weighted marked bound, the restricted square
 inequality, support exchange and convergence. It rejects imports of the
 earlier proof modules and checks that the padded theorem is absent from

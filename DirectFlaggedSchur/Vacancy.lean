@@ -7,7 +7,7 @@ module
 
 public import DirectFlaggedSchur.FamilyExchange
 import Mathlib.Data.Finset.Card
-import Mathlib.Logic.Relation
+import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.ByContra
 
 /-! # Capacity witnesses for forced full columns -/
@@ -22,45 +22,7 @@ variable {J : Type} {n : ℕ}
 @[expose] def Fits [Fintype J] (H : J → ℕ) (u : Fin n →₀ ℕ) : Prop :=
   ∃ X : J → Finset (Fin n), (∀ j, (X j).card ≤ H j) ∧ columnContent X = u
 
-private def transferStep (X : J → Finset (Fin n)) (a b : J) : Prop :=
-  ∃ z, z ∈ X a ∧ z ∉ X b
-
-section Paths
-
 variable [DecidableEq J]
-
-/-- A transfer path with no repeated columns. -/
-private inductive TransferPath (X : J → Finset (Fin n)) : J → J → Finset J → Prop
-  | single (a : J) : TransferPath X a a {a}
-  | cons {a b c : J} {S : Finset J} (ha : a ∉ S) (hab : transferStep X a b)
-      (hbc : TransferPath X b c S) : TransferPath X a c (insert a S)
-
-private theorem path_start_mem {X : J → Finset (Fin n)} {a b : J} {S : Finset J}
-    (h : TransferPath X a b S) : a ∈ S := by
-  cases h <;> simp
-
-private theorem path_suffix {X : J → Finset (Fin n)} {a b r : J} {S : Finset J}
-    (h : TransferPath X a b S) : r ∈ S → ∃ T, TransferPath X r b T := by
-  induction h with
-  | single a =>
-    intro hr
-    obtain rfl := Finset.mem_singleton.mp hr
-    exact ⟨_, .single _⟩
-  | cons ha hab hbc ih =>
-    intro hr
-    rcases Finset.mem_insert.mp hr with rfl | hr
-    · exact ⟨_, .cons ha hab hbc⟩
-    · exact ih hr
-
-private theorem reachable_path (X : J → Finset (Fin n)) {a b : J}
-    (h : Relation.ReflTransGen (transferStep X) a b) : ∃ S, TransferPath X a b S := by
-  induction h using Relation.ReflTransGen.head_induction_on with
-  | refl => exact ⟨_, .single _⟩
-  | @head a c hac _ ih =>
-    obtain ⟨S, hS⟩ := ih
-    by_cases ha : a ∈ S
-    · exact path_suffix hS ha
-    · exact ⟨_, .cons ha hac hS⟩
 
 private def moveLetter (Y : J → Finset (Fin n)) (a b : J) (z : Fin n) : J → Finset (Fin n) :=
   Function.update (Function.update Y a ((Y a).erase z)) b (insert z (Y b))
@@ -100,100 +62,134 @@ private theorem columnContent_moveLetter (Y : J → Finset (Fin n)) {a b : J} (h
     have hins : c (insert z (Y b)) = Finsupp.single z 1 + c (Y b) := Finset.sum_insert hzb
     rw [hins, ← add_assoc, he]
 
-/-- Transferring along the path leaves its initial column with a vacancy and changes
-no column outside the path. -/
-private theorem vacancy_along_path (H : J → ℕ) {X : J → Finset (Fin n)}
-    {a b : J} {S : Finset J} (h : TransferPath X a b S) :
-    (∀ j, (X j).card ≤ H j) → (X b).card < H b →
-    ∃ Y : J → Finset (Fin n),
-      (∀ j, (Y j).card ≤ H j) ∧ columnContent Y = columnContent X ∧
-        (Y a).card < H a ∧ Y a ⊆ X a ∧ ∀ j ∉ S, Y j = X j := by
-  induction h with
-  | single a =>
-    intro hX hv
-    exact ⟨X, hX, rfl, hv, fun _ hz ↦ hz, fun _ _ ↦ rfl⟩
-  | @cons a b c S ha hab hbc ih =>
-    intro hX hv
-    obtain ⟨Y, hY, hCnt, hbV, hbSub, hYeq⟩ := ih hX hv
-    obtain ⟨z, hza, hzb⟩ := hab
-    have habNe : a ≠ b := fun he ↦ ha (he.symm ▸ path_start_mem hbc)
-    have haY : Y a = X a := hYeq a ha
-    have hzaY : z ∈ Y a := haY.symm ▸ hza
-    have hzbY : z ∉ Y b := fun hz ↦ hzb (hbSub hz)
-    let Z := moveLetter Y a b z
-    have hZa : Z a = (Y a).erase z := by
-      simp only [Z, moveLetter, Function.update_of_ne habNe, Function.update_self]
-    have hZb : Z b = insert z (Y b) := by
-      simp only [Z, moveLetter, Function.update_self]
-    have hZeq (j : J) (hja : j ≠ a) (hjb : j ≠ b) : Z j = Y j := by
-      simp only [Z, moveLetter, Function.update_of_ne hjb, Function.update_of_ne hja]
-    have haV : (Z a).card < H a := by
-      rw [hZa, Finset.card_erase_of_mem hzaY]
-      have hpos := Finset.card_pos.mpr ⟨z, hzaY⟩
-      have hle := hY a
-      lia
-    refine ⟨Z, ?_, (columnContent_moveLetter Y habNe hzaY hzbY).trans hCnt, haV, ?_, ?_⟩
-    · intro j
-      by_cases hja : j = a
-      · subst j
-        exact haV.le
-      by_cases hjb : j = b
-      · subst j
-        rw [hZb, Finset.card_insert_of_notMem hzbY]
-        exact hbV
-      · rw [hZeq j hja hjb]
-        exact hY j
-    · rw [hZa, haY]
-      exact Finset.erase_subset _ _
-    · intro j hj
-      have hja : j ≠ a := fun he ↦ hj (he.symm ▸ Finset.mem_insert_self a S)
-      have hjS : j ∉ S := fun hmem ↦ hj (Finset.mem_insert_of_mem hmem)
-      have hjb : j ≠ b := fun he ↦ hjS (he.symm ▸ path_start_mem hbc)
-      exact (hZeq j hja hjb).trans (hYeq j hjS)
-
-end Paths
-
-variable [Fintype J]
-
-/-- If every placement of a fitting content fills column `i`, a set of letters
-that saturates its total capacity contains at least `H i` letters. -/
-theorem vacancy (H : J → ℕ) (u : Fin n →₀ ℕ) (i : J) (h : Fits H u)
-    (hf : ∀ X : J → Finset (Fin n), (∀ j, (X j).card ≤ H j) →
-      columnContent X = u → (X i).card = H i) :
-    ∃ Z : Finset (Fin n), H i ≤ Z.card ∧ (∑ z ∈ Z, u z) = ∑ j, min Z.card (H j) := by
+omit [DecidableEq J] in
+/-- A single move makes room in the source column. -/
+private theorem move_to_vacancy {H : J → ℕ} {X : J → Finset (Fin n)}
+    (hX : ∀ j, (X j).card ≤ H j) {a b : J} (hv : (X b).card < H b)
+    {z : Fin n} (ha : z ∈ X a) (hb : z ∉ X b) :
+    ∃ Y : J → Finset (Fin n), (∀ j, (Y j).card ≤ H j) ∧ columnContent Y = columnContent X ∧
+      (Y a).card < H a ∧ Y a ⊆ X a ∧ ∀ j, j ≠ a → j ≠ b → Y j = X j := by
   classical
-  obtain ⟨X, hX, hu⟩ := h
-  let R := Relation.ReflTransGen (transferStep X) i
-  let Z := Finset.univ.filter fun z ↦ ∃ j, R j ∧ z ∈ X j
-  have hfull (j : J) (hj : R j) : (X j).card = H j := by
-    by_contra hn
-    obtain ⟨S, hp⟩ := reachable_path X hj
-    obtain ⟨Y, hY, hCnt, hV, _, _⟩ := vacancy_along_path H hp hX (lt_of_le_of_ne (hX j) hn)
-    exact hV.ne (hf Y hY (hCnt.trans hu))
-  have hXsub (j : J) (hj : R j) : X j ⊆ Z := fun z hz ↦
-    Finset.mem_filter.mpr ⟨Finset.mem_univ z, j, hj, hz⟩
-  have hZsub (j : J) (hj : ¬ R j) : Z ⊆ X j := by
+  have hab : a ≠ b := fun he ↦ hb (he ▸ ha)
+  let Y := moveLetter X a b z
+  have hYa : Y a = (X a).erase z := by simp [Y, moveLetter, hab]
+  have hYb : Y b = insert z (X b) := by simp [Y, moveLetter]
+  have hfix (j) (hja : j ≠ a) (hjb : j ≠ b) : Y j = X j := by
+    simp [Y, moveLetter, hja, hjb]
+  have hlt : (Y a).card < H a := by
+    rw [hYa]
+    exact (Finset.card_erase_lt_of_mem ha).trans_le (hX a)
+  refine ⟨Y, ?_, columnContent_moveLetter X hab ha hb, hlt, hYa ▸ Finset.erase_subset _ _, hfix⟩
+  intro j
+  by_cases ja : j = a
+  · exact ja.symm ▸ hlt.le
+  by_cases jb : j = b
+  · subst j
+    rw [hYb, Finset.card_insert_of_notMem hb]
+    exact hv
+  rw [hfix j ja jb]
+  exact hX j
+
+omit [DecidableEq J] in
+/-- A placement with a vacancy in a shortest possible column gives one tight
+set containing every letter that cannot be added. Its size bounds the height
+of every column that is full in all placements. -/
+theorem shortest_vacancy (H : J → ℕ) (u : Fin n →₀ ℕ) (h : Fits H u) :
+    ∃ Z : Finset (Fin n), (∑ z ∈ Z, u z) = ∑ j, min Z.card (H j) ∧
+      (∀ i, (∀ X : J → Finset (Fin n), (∀ j, (X j).card ≤ H j) →
+        columnContent X = u → (X i).card = H i) → H i ≤ Z.card) ∧
+      ∀ z, ¬ Fits H (u + Finsupp.single z 1) → z ∈ Z := by
+  classical
+  let V (j : J) := ∃ X : J → Finset (Fin n), (∀ k, (X k).card ≤ H k) ∧
+    columnContent X = u ∧ (X j).card < H j
+  -- Choose a placement with a vacancy in a shortest possible column.
+  have chooseX : ∃ X : J → Finset (Fin n), (∀ j, (X j).card ≤ H j) ∧
+      columnContent X = u ∧ ∀ j, V j → ∃ k, (X k).card < H k ∧ H k ≤ H j := by
+    by_cases hv : (Finset.univ.filter V).Nonempty
+    · obtain ⟨k, hk, hmin⟩ := Finset.exists_min_image _ H hv
+      obtain ⟨X, hX, hu, hlt⟩ := (Finset.mem_filter.mp hk).2
+      exact ⟨X, hX, hu, fun j hj ↦ ⟨k, hlt, hmin j (Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, hj⟩)⟩⟩
+    obtain ⟨X, hX, hu⟩ := h
+    exact ⟨X, hX, hu, fun j hj ↦ (hv ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩).elim⟩
+  obtain ⟨X, hX, hu, hmin⟩ := chooseX
+  -- One move suffices to make room in any column that can have a vacancy.
+  have room (j : J) (hj : V j) :
+      ∃ Y : J → Finset (Fin n), (∀ a, (Y a).card ≤ H a) ∧ columnContent Y = u ∧
+        (Y j).card < H j ∧ Y j ⊆ X j ∧ ∀ q, ¬ V q → Y q = X q := by
+    by_cases hv : (X j).card < H j
+    · exact ⟨X, hX, hu, hv, fun _ h ↦ h, fun _ _ ↦ rfl⟩
+    obtain ⟨k, hk, hkj⟩ := hmin j hj
+    have hns : ¬ X j ⊆ X k := fun hs ↦ hv ((Finset.card_le_card hs).trans_lt (hk.trans_le hkj))
+    obtain ⟨a, ha, hak⟩ := Finset.not_subset.mp hns
+    obtain ⟨Y, hY, he, hl, hs, hfix⟩ := move_to_vacancy hX hk ha hak
+    refine ⟨Y, hY, he.trans hu, hl, hs, fun q hq ↦ hfix q ?_ ?_⟩
+    · exact fun e ↦ hq (e.symm ▸ hj)
+    · exact fun e ↦ hq ⟨X, hX, hu, e.symm ▸ hk⟩
+  let Z := Finset.univ.filter fun z ↦ ∀ j, V j → z ∈ X j
+  have hfull (j : J) (hj : ¬ V j) : (X j).card = H j :=
+    (hX j).eq_or_lt.resolve_right fun hlt ↦ hj ⟨X, hX, hu, hlt⟩
+  have hZsub (j : J) (hj : V j) : Z ⊆ X j := fun _ hz ↦ (Finset.mem_filter.mp hz).2 j hj
+  have hXsub (q : J) (hq : ¬ V q) : X q ⊆ Z := by
     intro z hz
-    obtain ⟨q, hq, hzq⟩ := (Finset.mem_filter.mp hz).2
-    by_contra hnot
-    exact hj (hq.tail ⟨z, hzq, hnot⟩)
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j hj ↦ ?_⟩
+    obtain ⟨Y, hY, he, hl, hs, hfix⟩ := room j hj
+    by_contra hn
+    have hzY : z ∈ Y q := by rwa [hfix q hq]
+    obtain ⟨U, hU, he', hl', _⟩ := move_to_vacancy hY hl hzY (fun h ↦ hn (hs h))
+    exact hq ⟨U, hU, he'.trans he, hl'⟩
   have hcount (j : J) : (Z.filter fun z ↦ z ∈ X j).card = min Z.card (H j) := by
-    by_cases hj : R j
+    by_cases hj : ¬ V j
     · have hEq : Z.filter (fun z ↦ z ∈ X j) = X j := by
         ext z
         exact Finset.mem_filter.trans (and_iff_right_of_imp fun hz ↦ hXsub j hj hz)
       have hle : H j ≤ Z.card := (hfull j hj) ▸ Finset.card_le_card (hXsub j hj)
       rw [hEq, hfull j hj, min_eq_right hle]
-    · have hle : Z.card ≤ H j := (Finset.card_le_card (hZsub j hj)).trans (hX j)
+    · push Not at hj
+      have hle : Z.card ≤ H j := (Finset.card_le_card (hZsub j hj)).trans (hX j)
       rw [Finset.filter_eq_self.mpr (hZsub j hj), min_eq_left hle]
-  refine ⟨Z, ?_, ?_⟩
-  · rw [← hfull i Relation.ReflTransGen.refl]
-    exact Finset.card_le_card (hXsub i Relation.ReflTransGen.refl)
+  refine ⟨Z, ?_, ?_, ?_⟩
   · rw [← hu]
     simp only [columnContent_apply]
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro j _
     rw [← Finset.sum_filter, ← Finset.card_eq_sum_ones, hcount j]
+  · intro i hf
+    have hi : ¬ V i := fun ⟨Y, hY, he, hv⟩ ↦ hv.ne (hf Y hY he)
+    rw [← hfull i hi]
+    exact Finset.card_le_card (hXsub i hi)
+  · intro z hz
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j hj ↦ ?_⟩
+    obtain ⟨Y, hY, he, hl, hs, _⟩ := room j hj
+    by_contra hn
+    have hzy : z ∉ Y j := fun h ↦ hn (hs h)
+    apply hz
+    refine ⟨Function.update Y j (insert z (Y j)), fun k ↦ ?_, ?_⟩
+    · by_cases hk : k = j
+      · subst k
+        rw [Function.update_self, Finset.card_insert_of_notMem hzy]
+        exact hl
+      rw [Function.update_of_ne hk]
+      exact hY k
+    · rw [← he]
+      unfold columnContent
+      rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j),
+        ← Finset.sum_erase_add Finset.univ (fun k ↦ ∑ i ∈ Y k, Finsupp.single i 1)
+          (Finset.mem_univ j), Function.update_self, Finset.sum_insert hzy, add_comm
+          (Finsupp.single z 1), ← add_assoc]
+      congr 2
+      exact Finset.sum_congr rfl fun k hk ↦ by
+        rw [Function.update_of_ne (Finset.ne_of_mem_erase hk)]
+
+omit [DecidableEq J] in
+/-- If every placement of a fitting content fills column `i`, a set of letters
+that saturates its total capacity contains at least `H i` letters. -/
+theorem vacancy (H : J → ℕ) (u : Fin n →₀ ℕ) (i : J) (h : Fits H u)
+    (hf : ∀ X : J → Finset (Fin n), (∀ j, (X j).card ≤ H j) →
+      columnContent X = u → (X i).card = H i) :
+    ∃ Z : Finset (Fin n), H i ≤ Z.card ∧ (∑ z ∈ Z, u z) = ∑ j, min Z.card (H j) := by
+  obtain ⟨Z, hZ, hfull, _⟩ := shortest_vacancy H u h
+  exact ⟨Z, hfull i hf, hZ⟩
 
 end FlaggedSkewSchur

@@ -72,14 +72,14 @@ theorem strip_erase {x : Cell m w} (hs : S ⊆ D) (ht : Strip (D \ S)) (hx : x �
     · exact ht a ha' b hb' hab
 
 /-- If removing a cell of highest priority outside the strip prevents a placement,
-there is a tight set of letters larger than that column's height. -/
-theorem strip_erase_fits_or_tight (hs : S ⊆ D) (ht : Strip (D \ S)) {x : Cell m w}
+there is a tight set containing the last letter and larger than that column's height. -/
+theorem strip_erase_fits_or_last_tight (hs : S ⊆ D) (ht : Strip (D \ S)) {x : Cell m w}
     (hx : x ∈ S) (hi : x.2 ∉ (D \ S).image Prod.snd)
     (hmax : ∀ j ∉ (D \ S).image Prod.snd, priority D j ≤ priority D x.2)
     (γ : Fin (n + 1) → ℕ) (hlast : γ (Fin.last n) = (D \ S).card)
     (hfit : Fits (height S) (Finsupp.equivFunOnFinite.symm (γ ∘ Fin.castSucc))) :
     Fits (height (S.erase x)) (Finsupp.equivFunOnFinite.symm (γ ∘ Fin.castSucc)) ∨
-      ∃ W : Finset (Fin (n + 1)), height D x.2 < W.card ∧
+      ∃ W : Finset (Fin (n + 1)), Fin.last n ∈ W ∧ height D x.2 < W.card ∧
         (∑ z ∈ W, γ z) = ∑ j, min W.card (height D j) := by
   let α : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm (γ ∘ Fin.castSucc)
   by_cases hf : Fits (height (S.erase x)) α
@@ -103,10 +103,23 @@ theorem strip_erase_fits_or_tight (hs : S ⊆ D) (ht : Strip (D \ S)) {x : Cell 
   let γF : Fin (n + 1) →₀ ℕ := Finsupp.equivFunOnFinite.symm γ
   have hγ (z : Fin (n + 1)) : γF z = γ z := by
     simp only [γF, Finsupp.coe_equivFunOnFinite_symm]
-  obtain ⟨W, _, hw, heq⟩ := strip_obstruction_tight (height D) T hpos x.2 hi
+  obtain ⟨W, hmem, hw, heq⟩ := strip_obstruction_tight (height D) T hpos x.2 hi
     (height_pos_of_cell (hs hx)) hmax' α (strip_height hs ht ▸ hfit) hbad γF
     (fun z ↦ by simp only [hγ, α, Finsupp.coe_equivFunOnFinite_symm, Function.comp_apply])
     ((hγ _).trans (hlast.trans hTc.symm))
-  exact Or.inr ⟨W, hw, by simpa only [hγ] using heq⟩
+  exact Or.inr ⟨W, hmem, hw, by simpa only [hγ] using heq⟩
+
+/-- If removing a cell of highest priority outside the strip prevents a placement,
+there is a tight set of letters larger than that column's height. -/
+theorem strip_erase_fits_or_tight (hs : S ⊆ D) (ht : Strip (D \ S)) {x : Cell m w}
+    (hx : x ∈ S) (hi : x.2 ∉ (D \ S).image Prod.snd)
+    (hmax : ∀ j ∉ (D \ S).image Prod.snd, priority D j ≤ priority D x.2)
+    (γ : Fin (n + 1) → ℕ) (hlast : γ (Fin.last n) = (D \ S).card)
+    (hfit : Fits (height S) (Finsupp.equivFunOnFinite.symm (γ ∘ Fin.castSucc))) :
+    Fits (height (S.erase x)) (Finsupp.equivFunOnFinite.symm (γ ∘ Fin.castSucc)) ∨
+      ∃ W : Finset (Fin (n + 1)), height D x.2 < W.card ∧
+        (∑ z ∈ W, γ z) = ∑ j, min W.card (height D j) := by
+  refine (strip_erase_fits_or_last_tight hs ht hx hi hmax γ hlast hfit).imp_right ?_
+  exact fun ⟨W, _, hw, he⟩ ↦ ⟨W, hw, he⟩
 
 end FlaggedSkewSchur

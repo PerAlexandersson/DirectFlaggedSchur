@@ -6,6 +6,7 @@ Authors: Per Alexandersson
 module
 
 public import DirectFlaggedSchur.TopMove
+public import DirectFlaggedSchur.Greedy
 import DirectFlaggedSchur.StripMaximum
 import DirectFlaggedSchur.StripHeights
 import DirectFlaggedSchur.StripCorners
@@ -35,7 +36,8 @@ private theorem strip_image_erase (hs : Strip S) {y : Cell m w} (hy : y ∈ S) :
 
 /-- Exchange the omitted column of highest priority with the selected column
 of lowest priority. Failure to realize the middle vertex forces a tight split. -/
-theorem top_exchange (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card) (hnt : ¬ TightSplit D γ)
+private theorem exchange_unblocked (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
+    (hnt : ∀ W, Fin.last n ∈ W → Tight D γ W → ∀ i, 0 < height D i → height D i < W.card → False)
     (t : ↥(cutRank D γ 2)) (i j : Fin w) (hi : i ∉ selected t) (hj : j ∈ selected t)
     (hji : priority D j < priority D i) (hmax : ∀ a ∉ selected t, priority D a ≤ priority D i)
     (hmin : ∀ b ∈ selected t, priority D j ≤ priority D b) :
@@ -49,8 +51,8 @@ theorem top_exchange (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card) (hnt : ¬ 
       card_pos.mpr ⟨y, mem_filter.mpr ⟨(mem_sdiff.mp hy).1, rfl⟩⟩
     exact hh.trans_le (le_of_not_gt fun h ↦ hji.not_ge (priority_lt_of_height D h).le)
   obtain ⟨x, hx, rfl⟩ := outer_of_omitted hD ht.1 hs hi hp hmax
-  have hf := (strip_erase_fits_or_tight ht.1.1 hs hx.1 hi hmax γ hc.symm ht.2.1).resolve_right
-    (fun ⟨W, hw, he⟩ ↦ hnt ⟨W, he, x.2, hp, hw.le⟩)
+  have hf := (strip_erase_fits_or_last_tight ht.1.1 hs hx.1 hi hmax γ hc.symm ht.2.1).resolve_right
+    (fun ⟨W, hm, hw, he⟩ ↦ hnt W hm he x.2 hp hw)
   have hm := middle_of_outer t hx hf
   have hev := sdiff_erase (t := t.val) (ht.1.1 hx.1)
   have hy' : y ∈ D \ t.val.erase x := hev.symm ▸ mem_insert_of_mem hy
@@ -69,14 +71,43 @@ theorem top_exchange (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card) (hnt : ¬ 
 
 /-- A function constant on the upper neighbors of each middle vertex is
 constant on the top rank unless factorization applies. -/
-theorem top_connected (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card) (hnt : ¬ TightSplit D γ)
+private theorem connected_unblocked (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
+    (hnt : ∀ W, Fin.last n ∈ W → Tight D γ W → ∀ i, 0 < height D i → height D i < W.card → False)
     (h : ↥(cutRank D γ 2) → ℝ)
     (he : ∀ s : ↥(cutRank D γ 1), ∀ t u : ↥(cutRank D γ 2),
       s.val ⊆ t.val → s.val ⊆ u.val → h t = h u) : ∀ t u, h t = h u := by
   apply constant_of_exchange (priority D) (priority_injective D) selected
     (selected_injective hγ) _ (selected_card hγ)
   intro t i j hi hj hji hmax hmin
-  obtain ⟨u, hu, s, ht, hsu⟩ := top_exchange hD hγ hnt t i j hi hj hji hmax hmin
+  obtain ⟨u, hu, s, ht, hsu⟩ := exchange_unblocked hD hγ hnt t i j hi hj hji hmax hmin
   exact ⟨u, hu, he s t u ht hsu⟩
+
+/-- Exchange the omitted column of highest priority with the selected column
+of lowest priority. Failure to realize the middle vertex forces a tight split. -/
+theorem top_exchange (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card) (hnt : ¬ TightSplit D γ)
+    (t : ↥(cutRank D γ 2)) (i j : Fin w) (hi : i ∉ selected t) (hj : j ∈ selected t)
+    (hji : priority D j < priority D i) (hmax : ∀ a ∉ selected t, priority D a ≤ priority D i)
+    (hmin : ∀ b ∈ selected t, priority D j ≤ priority D b) :
+    ∃ u : ↥(cutRank D γ 2), selected u = insert i ((selected t).erase j) ∧
+      ∃ s : ↥(cutRank D γ 1), s.val ⊆ t.val ∧ s.val ⊆ u.val := by
+  exact exchange_unblocked hD hγ (fun W _ he i hp hw ↦ hnt ⟨W, he, i, hp, hw.le⟩)
+    t i j hi hj hji hmax hmin
+
+/-- A function constant on the upper neighbors of each middle vertex is
+constant on the top rank unless factorization applies. -/
+theorem top_connected (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card) (hnt : ¬ TightSplit D γ)
+    (h : ↥(cutRank D γ 2) → ℝ)
+    (he : ∀ s : ↥(cutRank D γ 1), ∀ t u : ↥(cutRank D γ 2),
+      s.val ⊆ t.val → s.val ⊆ u.val → h t = h u) : ∀ t u, h t = h u := by
+  exact connected_unblocked hD hγ (fun W _ he i hp hw ↦ hnt ⟨W, he, i, hp, hw.le⟩) h he
+
+/-- If one more copy of the largest letter fits, we can move the strip to the
+highest-priority columns through retained middle vertices. -/
+theorem top_connected_of_extra (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
+    (hfit : Fits (height D) (Finsupp.equivFunOnFinite.symm γ + Finsupp.single (Fin.last n) 1))
+    (h : ↥(cutRank D γ 2) → ℝ)
+    (he : ∀ s : ↥(cutRank D γ 1), ∀ t u : ↥(cutRank D γ 2),
+      s.val ⊆ t.val → s.val ⊆ u.val → h t = h u) : ∀ t u, h t = h u := by
+  exact connected_unblocked hD hγ (fun _ hm ht _ _ _ ↦ ht.no_extra hm hfit) h he
 
 end FlaggedSkewSchur

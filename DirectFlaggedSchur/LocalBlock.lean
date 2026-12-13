@@ -5,7 +5,7 @@ Authors: Per Alexandersson
 -/
 module
 
-public import DirectFlaggedSchur.SwitchPotential
+public import DirectFlaggedSchur.VertexLabels
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
