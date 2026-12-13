@@ -105,4 +105,21 @@ theorem opposite_extreme {p q : Corner D} (hne : p ≠ q) (hc : p.val.2.2 = q.va
   cases i <;> cases j <;> first | exact h | exact (hd rfl).elim
 
 
+/-- In a column of two cells either deletion leaves the same column counts. -/
+theorem Strip.swap_erase {S : Finset (Cell m w)} {y q : Cell m w}
+    (hs : Strip (S.erase y)) (hq : q ∈ S) (hc : y.2 = q.2) : Strip (S.erase q) := by
+  by_cases he : q = y
+  · exact he.symm ▸ hs
+  have hq' := mem_erase.mpr ⟨he, hq⟩
+  have eq (z : Cell m w) (hz : z ∈ S.erase q) (h : z.2 = y.2) : z = y := by
+    by_contra hn
+    exact (mem_erase.mp hz).1 (hs z (mem_erase.mpr ⟨hn, mem_of_mem_erase hz⟩) _ hq' (h.trans hc))
+  intro a ha b hb hab
+  by_cases hay : a = y
+  · exact hay.trans (eq b hb (hab.symm.trans (congrArg Prod.snd hay))).symm
+  by_cases hby : b = y
+  · exact (eq a ha (hab.trans (congrArg Prod.snd hby))).trans hby.symm
+  exact hs a (mem_erase.mpr ⟨hay, mem_of_mem_erase ha⟩)
+    b (mem_erase.mpr ⟨hby, mem_of_mem_erase hb⟩) hab
+
 end FlaggedSkewSchur

@@ -57,22 +57,6 @@ private theorem other_before {p q : Corner D} (hne : p ≠ q) (hc : p.val.2.2 = 
   generalize q.val.1 = j at hd h
   cases i <;> cases j <;> first | exact h | exact (hd rfl).elim
 
-private theorem swap_strip {S : Finset (Cell m w)} {y q : Cell m w}
-    (hs : Strip (S.erase y)) (hq : q ∈ S) (hc : y.2 = q.2) : Strip (S.erase q) := by
-  by_cases he : q = y
-  · exact he.symm ▸ hs
-  have hq' := mem_erase.mpr ⟨he, hq⟩
-  have eq (z : Cell m w) (hz : z ∈ S.erase q) (h : z.2 = y.2) : z = y := by
-    by_contra hn
-    exact (mem_erase.mp hz).1 (hs z (mem_erase.mpr ⟨hn, mem_of_mem_erase hz⟩) _ hq' (h.trans hc))
-  intro a ha b hb hab
-  by_cases hay : a = y
-  · exact hay.trans (eq b hb (hab.symm.trans (congrArg Prod.snd hay))).symm
-  by_cases hby : b = y
-  · exact (eq a ha (hab.trans (congrArg Prod.snd hby))).trans hby.symm
-  exact hs a (mem_erase.mpr ⟨hay, mem_of_mem_erase ha⟩)
-    b (mem_erase.mpr ⟨hby, mem_of_mem_erase hb⟩) hab
-
 private theorem same_column_second (hD : Skew D) (he : excess D = 2)
     {p q : Corner D} (hne : p ≠ q) (hc : p.val.2.2 = q.val.2.2)
     (hxq : p.val.2 ≠ q.val.2) {y : Cell m w} (hy : y ∈ seconds p) :
@@ -138,12 +122,12 @@ theorem oneBound_of_excess_two (D : Finset (Cell m w)) (hD : Skew D) (he : exces
   constructor
   · rintro ⟨y, hy⟩
     have hcy := same_column_second hD he hne hc hxq hy
-    exact ⟨hxq, swap_strip ((mem_seconds p y).mp hy).2.2.2 hq (hcy.trans hc)⟩
+    exact ⟨hxq, Strip.swap_erase ((mem_seconds p y).mp hy).2.2.2 hq (hcy.trans hc)⟩
   rintro ⟨_, hs⟩
   obtain ⟨y, hy, hcy⟩ := survives he p.property.1 hq hs p.property.1
   have hm := mem_of_mem_erase hy
   refine ⟨y, (mem_seconds p y).mpr ⟨hm, middle_extreme hD hne hc hs hy hcy, ?_,
-    swap_strip hs hm (hcy.trans hc).symm⟩⟩
+    Strip.swap_erase hs hm (hcy.trans hc).symm⟩⟩
   exact fun ha ↦ (mem_erase.mp hm).1 (extreme_same _ ha p.property hcy)
 
 end FlaggedSkewSchur

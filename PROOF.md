@@ -49,8 +49,15 @@ We prove the marked inequality by induction on the alphabet size.
   argument. In [SingleLetter](DirectFlaggedSchur/SingleLetter.lean)
   we prove `oneBound_of_skew` for the marked counts on every skew
   diagram. With one available letter, a filling exists precisely when
-  the remaining cells occupy distinct columns. We count the possible
-  second deletions at a repeated corner and handle each column excess.
+  the remaining cells occupy distinct columns. In the case of one
+  doubled column, let $p$ and $q$ be its upper and lower cells.
+  In [DoubleLetter](DirectFlaggedSchur/DoubleLetter.lean) we prove
+  `paired_seconds`. If there is a cell to the right of $p$, its nearest
+  neighbor there gives an inner domino. Otherwise $p,q$ form an outer
+  domino. Applying the same argument from $q$ accounts for the remaining
+  possibilities. Thus the two diagonal entries sum to two.
+  In [TwoExcess](DirectFlaggedSchur/TwoExcess.lean) both deletions must
+  leave every occupied column nonempty.
   In [MarkedSingle](DirectFlaggedSchur/MarkedSingle.lean) we identify
   the one-letter counts with the general weighted matrix and prove
   `markedBound_single`, the base case of `WeightedMarkedTheorem`.
@@ -170,7 +177,7 @@ The package pins Lean and Mathlib v4.35.0. We use the Lorentzian
 predicate from [RealRooted](https://github.com/PerAlexandersson/RealRooted).
 LeanLGV is also pinned in the dependency graph.
 
-The audit checks the transitive axioms of 164 declarations, including
+The audit checks the transitive axioms of 166 declarations, including
 the final theorem, the weighted marked bound, the restricted square
 inequality, support exchange and convergence. It rejects imports of the
 earlier proof modules and checks that the padded theorem is absent from
