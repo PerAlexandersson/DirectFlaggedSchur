@@ -49,14 +49,6 @@ private theorem seconds_unique (he : excess D = 2) (p : Corner D) :
   exact (mem_erase.mp hr).1 (ht _ (mem_erase.mpr ⟨hrz, mem_of_mem_erase hr⟩)
     _ (mem_erase.mpr ⟨hne, hm⟩) hc)
 
-private theorem other_before {p q : Corner D} (hne : p ≠ q) (hc : p.val.2.2 = q.val.2.2)
-    {y : Cell m w} (hy : y ∈ D) (hcy : q.val.2.2 = y.2) : Before p.val.1 y q.val.2 := by
-  have h := q.property.before hy hcy
-  have hd := distinct_sides hne hc
-  generalize p.val.1 = i at hd ⊢
-  generalize q.val.1 = j at hd h
-  cases i <;> cases j <;> first | exact h | exact (hd rfl).elim
-
 private theorem same_column_second (hD : Skew D) (he : excess D = 2)
     {p q : Corner D} (hne : p ≠ q) (hc : p.val.2.2 = q.val.2.2)
     (hxq : p.val.2 ≠ q.val.2) {y : Cell m w} (hy : y ∈ seconds p) :
@@ -81,31 +73,6 @@ private theorem same_column_second (hD : Skew D) (he : excess D = 2)
   have hrq := opposite_extreme hne hc hrD htr
   exact hn (hry.symm.trans ((congrArg Prod.snd hrq).trans hc.symm))
 
-private theorem middle_extreme (hD : Skew D) {p q : Corner D} (hne : p ≠ q)
-    (hc : p.val.2.2 = q.val.2.2) (hs : Strip ((D.erase p.val.2).erase q.val.2))
-    {y : Cell m w} (hy : y ∈ (D.erase p.val.2).erase q.val.2)
-    (hcy : y.2 = p.val.2.2) : Extreme (D.erase p.val.2) p.val.1 y := by
-  have hyD := mem_of_mem_erase (mem_of_mem_erase hy)
-  have hyq := other_before hne hc hyD (hcy.trans hc).symm
-  refine ⟨mem_of_mem_erase hy, ?_⟩
-  intro z hz hzy
-  change Before p.val.1 z y at hzy
-  have hzq : z ≠ q.val.2 := by
-    intro h
-    rw [h] at hzy
-    exact (mem_erase.mp hy).1 (opposite_extreme hne hc hyD hzy)
-  have hz' := mem_erase.mpr ⟨hzq, hz⟩
-  by_cases h : z.2 = p.val.2.2
-  · exact hs _ hz' _ hy (h.trans hcy.symm)
-  obtain ⟨ht, _⟩ := (hzy.trans hyq).box hD (mem_of_mem_erase hz) q.property.1
-  have htx : (q.val.2.1, z.2) ≠ p.val.2 :=
-    fun e ↦ by have H := congrArg Prod.snd e; exact h H
-  have htq : (q.val.2.1, z.2) ≠ q.val.2 :=
-    fun e ↦ h ((congrArg Prod.snd e).trans hc.symm)
-  have hzt := hs _ hz' _ (mem_erase.mpr ⟨htq, mem_erase.mpr ⟨htx, ht⟩⟩) rfl
-  have hrow := congrArg Prod.fst hzt
-  exact ((mem_erase.mp hy).1 (Prod.ext (hzy.fst_eq hyq hrow) (hcy.trans hc))).elim
-
 /-- Two deletions must preserve every column. In a crowded column with both
 corners, repeating a corner has the same count as deleting both ends. -/
 theorem oneBound_of_excess_two (D : Finset (Cell m w)) (hD : Skew D) (he : excess D = 2) :
@@ -126,8 +93,13 @@ theorem oneBound_of_excess_two (D : Finset (Cell m w)) (hD : Skew D) (he : exces
   rintro ⟨_, hs⟩
   obtain ⟨y, hy, hcy⟩ := survives he p.property.1 hq hs p.property.1
   have hm := mem_of_mem_erase hy
-  refine ⟨y, (mem_seconds p y).mpr ⟨hm, middle_extreme hD hne hc hs hy hcy, ?_,
-    Strip.swap_erase hs hm (hcy.trans hc).symm⟩⟩
-  exact fun ha ↦ (mem_erase.mp hm).1 (extreme_same _ ha p.property hcy)
+  -- After the first deletion, y and the opposite corner form the only pair.
+  have ht := hs.swap_erase hm (hcy.trans hc).symm
+  have hyq := (Before.flip (distinct_sides hne hc) q.val.2 y).mp
+    (q.property.before (mem_of_mem_erase hm) (hcy.trans hc).symm)
+  have ha := Extreme.of_pair (hD.erase_extreme p.property) hm hq hyq
+    (mem_erase.mp hy).1 (hcy.trans hc) ht
+  refine ⟨y, (mem_seconds p y).mpr ⟨hm, ha, ?_, ht⟩⟩
+  exact fun h ↦ (mem_erase.mp hm).1 (extreme_same _ h p.property hcy)
 
 end FlaggedSkewSchur

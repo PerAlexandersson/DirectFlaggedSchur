@@ -60,6 +60,10 @@ theorem second_after {p : Corner D} {y : Cell m w} (hy : y ∈ seconds p) :
 def Before (i : Bool) (x y : Cell m w) : Prop :=
   if i then x ≤ y else y ≤ x
 
+theorem Before.flip {i j : Bool} (hd : i ≠ j) (x y : Cell m w) :
+    Before j x y ↔ Before i y x := by
+  cases i <;> cases j <;> first | exact Iff.rfl | exact (hd rfl).elim
+
 theorem Before.trans {i : Bool} {x y z : Cell m w} (h : Before i x y) (g : Before i y z) :
     Before i x z := by
   cases i
@@ -96,14 +100,36 @@ theorem Extreme.before {i : Bool} {x y : Cell m w} (hx : Extreme D i x)
     · exact hl
     · exact (hx.2 y hy hl).ge
 
+/-- Erasing a minimal or maximal cell preserves order convexity. -/
+theorem Skew.erase_extreme (hD : Skew D) {i : Bool} {u : Cell m w} (hu : Extreme D i u) :
+    Skew (D.erase u) := by
+  intro x hx y hy z hxz hzy
+  obtain ⟨hxu, hxD⟩ := mem_erase.mp hx
+  obtain ⟨hyu, hyD⟩ := mem_erase.mp hy
+  refine mem_erase.mpr ⟨?_, hD x hxD y hyD z hxz hzy⟩
+  rintro rfl
+  cases i
+  · exact hyu (hu.2 y hyD hzy)
+  · exact hxu (hu.2 x hxD hxz)
+
+/-- A unique vertical pair starts at a corner, in either orientation. -/
+theorem Extreme.of_pair (hD : Skew D) {u v : Cell m w} (hu : u ∈ D) (hv : v ∈ D)
+    {i : Bool} (h : Before i u v) (hne : u ≠ v) (hc : u.2 = v.2)
+    (hs : Strip (D.erase u)) : Extreme D i u := by
+  refine ⟨hu, fun y hy hyu ↦ ?_⟩
+  change Before i y u at hyu
+  by_contra hn
+  -- A predecessor would have a second cell in its own column.
+  have ht := ((hyu.trans h).box hD hy hv).1
+  have htne : (v.1, y.2) ≠ u :=
+    fun e ↦ hne (Prod.ext (congrArg Prod.fst e).symm hc)
+  have he := hs y (mem_erase.mpr ⟨hn, hy⟩) _ (mem_erase.mpr ⟨htne, ht⟩) rfl
+  have hrow := congrArg Prod.fst he
+  exact hne (Prod.ext (hyu.fst_eq h hrow) hc)
+
 theorem opposite_extreme {p q : Corner D} (hne : p ≠ q) (hc : p.val.2.2 = q.val.2.2)
     {r : Cell m w} (hr : r ∈ D) (h : Before p.val.1 q.val.2 r) : r = q.val.2 := by
-  apply q.property.2 r hr
-  have hd := distinct_sides hne hc
-  generalize p.val.1 = i at h hd
-  generalize q.val.1 = j at hd ⊢
-  cases i <;> cases j <;> first | exact h | exact (hd rfl).elim
-
+  exact q.property.2 r hr ((Before.flip (distinct_sides hne hc) r q.val.2).mpr h)
 
 /-- In a column of two cells either deletion leaves the same column counts. -/
 theorem Strip.swap_erase {S : Finset (Cell m w)} {y q : Cell m w}

@@ -21,37 +21,23 @@ variable {m w : ℕ} {D : Finset (Cell m w)}
 private theorem image_erase_erase_of_crowded_iff {x y : Cell m w} (hx : x ∈ D) (hy : y ∈ D)
     (hcol : x.2 ≠ y.2) :
     ((D.erase x).erase y).image Prod.snd = D.image Prod.snd ↔ Crowded D x ∧ Crowded D y := by
-  constructor
-  · intro h
-    have find_cell (z : Cell m w) (hz : z ∈ D) : ∃ t ∈ (D.erase x).erase y, t.2 = z.2 := by
-      apply mem_image.mp
+  have hxy : y ∈ D.erase x := mem_erase.mpr ⟨fun h ↦ hcol (congrArg Prod.snd h.symm), hy⟩
+  let C := ((D.erase x).erase y).image Prod.snd
+  -- Restoring the two cells adds only their two columns.
+  have hi : insert x.2 (insert y.2 C) = D.image Prod.snd := by
+    unfold C
+    rw [← image_insert, ← image_insert, insert_erase hxy, insert_erase hx]
+  have restored : C = D.image Prod.snd ↔ x.2 ∈ C ∧ y.2 ∈ C := by
+    rw [← hi]
+    constructor
+    · intro h
       rw [h]
-      exact mem_image.mpr ⟨z, hz, rfl⟩
-    obtain ⟨u, hu, huc⟩ := find_cell x hx
-    obtain ⟨v, hv, hvc⟩ := find_cell y hy
-    have hu' := mem_erase.mp (mem_of_mem_erase hu)
-    have hv' := mem_erase.mp hv
-    exact ⟨⟨u, hu'.2, hu'.1, huc⟩, ⟨v, mem_of_mem_erase hv'.2, hv'.1, hvc⟩⟩
-  · rintro ⟨⟨u, hu, hux, huc⟩, ⟨v, hv, hvy, hvc⟩⟩
-    apply Subset.antisymm
-      (image_subset_image ((erase_subset y (D.erase x)).trans (erase_subset x D)))
-    intro c hc
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hc
-    by_cases hzx : z = x
-    · subst z
-      have huy : u ≠ y := fun hh ↦ hcol (huc.symm.trans (congrArg Prod.snd hh))
-      exact mem_image.mpr ⟨u, mem_erase.mpr ⟨huy, mem_erase.mpr ⟨hux, hu⟩⟩, huc⟩
-    by_cases hzy : z = y
-    · subst z
-      have hvx : v ≠ x := fun hh ↦ hcol ((congrArg Prod.snd hh).symm.trans hvc)
-      exact mem_image.mpr ⟨v, mem_erase.mpr ⟨hvy, mem_erase.mpr ⟨hvx, hv⟩⟩, hvc⟩
-    exact mem_image.mpr ⟨z, mem_erase.mpr ⟨hzy, mem_erase.mpr ⟨hzx, hz⟩⟩, rfl⟩
-
-private theorem crowded_same_col_iff {x y : Cell m w} (hx : x ∈ D) (hy : y ∈ D)
-    (hc : x.2 = y.2) : Crowded D x ↔ Crowded D y := by
-  by_cases hxy : x = y
-  · rw [hxy]
-  · exact ⟨fun _ ↦ ⟨x, hx, hxy, hc⟩, fun _ ↦ ⟨y, hy, Ne.symm hxy, hc.symm⟩⟩
+      exact ⟨mem_insert_self _ _, mem_insert_of_mem (mem_insert_self _ _)⟩
+    · rintro ⟨hx', hy'⟩
+      rw [insert_eq_of_mem hy', insert_eq_of_mem hx']
+  rw [restored]
+  simp only [C, mem_image, mem_erase, Crowded]
+  grind
 
 /-- In the two-excess case the crowded corners give one square outer product.
 Each column with no second deletion contributes a block to subtract. -/
@@ -64,7 +50,7 @@ theorem oneBound_of_crowded (D : Finset (Cell m w)) (he : excess D = 2)
     OneBound D := by
   classical
   let a (p : Corner D) : ℝ := if Crowded D p.val.2 then 1 else 0
-  let b (p : Corner D) : ℝ := if Crowded D p.val.2 ∧ seconds p = ∅ then 1 else 0
+  let b (p : Corner D) : ℝ := if (seconds p).Nonempty then 0 else a p
   let A (i : OneIndex D) : ℝ := i.elim 0 a
   let B (c : Fin w) (i : OneIndex D) : ℝ :=
     i.elim 0 fun p ↦ if p.val.2.2 = c then b p else 0
@@ -101,30 +87,23 @@ theorem oneBound_of_crowded (D : Finset (Cell m w)) (he : excess D = 2)
         · subst q
           by_cases h : (seconds p).Nonempty
           · have hc : (seconds p).card = 1 := le_antisymm (hdiag p) (card_pos.mpr h)
-            simp [oneEntry, a, b, h.ne_empty, hc, hact p h]
-          · have hz := not_nonempty_iff_eq_empty.mp h
-            by_cases hp : Crowded D p.val.2 <;> simp [oneEntry, a, b, hp, hz]
+            simp [oneEntry, a, b, h, hc, hact p h]
+          · simp [oneEntry, b, not_nonempty_iff_eq_empty.mp h]
         simp only [oneEntry, ite_eq_right hpq]
         by_cases hc : q.val.2.2 = p.val.2.2
-        · have hsame := crowded_same_col_iff p.property.1 q.property.1 hc.symm
-          by_cases hp : Crowded D p.val.2
-          · have hq := hsame.mp hp
-            let R := p.val.2 ≠ q.val.2 ∧ Strip ((D.erase p.val.2).erase q.val.2)
-            have hr := heq p q hpq hc.symm hp
-            have hr' : (seconds q).Nonempty ↔ R := by
-              simpa only [R, ne_comm, erase_right_comm] using heq q p (Ne.symm hpq) hc hq
-            by_cases ht : R
-            · have hq' := (hr'.mpr ht).ne_empty
-              change p.val.2 ≠ q.val.2 ∧ Strip ((D.erase p.val.2).erase q.val.2) at ht
-              simp [a, b, hp, hq, hq', hc, ht]
-            · have hp' := not_nonempty_iff_eq_empty.mp (mt hr.mp ht)
-              have hq' := not_nonempty_iff_eq_empty.mp (mt hr'.mp ht)
-              change ¬ (p.val.2 ≠ q.val.2 ∧ Strip ((D.erase p.val.2).erase q.val.2)) at ht
-              simp [a, b, hp, hq, hp', hq', hc, ht]
-          · have hq : ¬ Crowded D q.val.2 := mt hsame.mpr hp
-            have hn : ¬ (p.val.2 ≠ q.val.2 ∧ Strip ((D.erase p.val.2).erase q.val.2)) :=
-              fun hh ↦ hp ⟨q.val.2, q.property.1, hh.1.symm, hc⟩
-            simp [a, b, hp, hq, hc, hn]
+        · -- In one column the mixed entry agrees with both diagonal entries.
+          by_cases h : p.val.2 ≠ q.val.2 ∧ Strip ((D.erase p.val.2).erase q.val.2)
+          · have hp : Crowded D p.val.2 := ⟨_, q.property.1, h.1.symm, hc⟩
+            have hq : Crowded D q.val.2 := ⟨_, p.property.1, h.1, hc.symm⟩
+            simp [b, a, hc, hp, hq, h, (heq p q hpq hc.symm hp).mpr h]
+          · have zero (r s : Corner D) (hne : r ≠ s) (hcol : r.val.2.2 = s.val.2.2)
+                (hn : ¬ (r.val.2 ≠ s.val.2 ∧ Strip ((D.erase r.val.2).erase s.val.2))) :
+                b r = a r := by
+              have hempty := fun ht ↦ hn ((heq r s hne hcol (hact r ht)).mp ht)
+              exact ite_eq_right hempty
+            rw [zero p q hpq hc.symm h, zero q p (Ne.symm hpq) hc (by
+              simpa only [ne_comm, erase_right_comm] using h)]
+            simp [hc, h]
         · have hn : p.val.2 ≠ q.val.2 := fun hh ↦ hc (congrArg Prod.snd hh).symm
           have hsq : Strip ((D.erase p.val.2).erase q.val.2) ↔
               Crowded D p.val.2 ∧ Crowded D q.val.2 :=

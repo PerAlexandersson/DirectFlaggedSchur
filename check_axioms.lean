@@ -128,6 +128,8 @@ run_cmd do
       ``FlaggedSkewSchur.strip_obstruction, ``FlaggedSkewSchur.strip_obstruction_tight,
       ``FlaggedSkewSchur.reverse_cauchy_schwarz_sub_outer_products,
       ``FlaggedSkewSchur.reverse_cauchy_schwarz_two_special,
+      ``FlaggedSkewSchur.Before.flip, ``FlaggedSkewSchur.Skew.erase_extreme,
+      ``FlaggedSkewSchur.Extreme.of_pair,
       ``FlaggedSkewSchur.Strip.swap_erase, ``FlaggedSkewSchur.paired_seconds,
       ``FlaggedSkewSchur.oneBound_of_strip, ``FlaggedSkewSchur.oneBound_of_pair,
       ``FlaggedSkewSchur.oneBound_of_excess_two, ``FlaggedSkewSchur.oneBound_of_excess_gt_two,

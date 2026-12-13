@@ -33,21 +33,6 @@ private theorem same_row (hD : Skew D) (hs : Strip (D.erase u))
     (mem_erase.mpr ⟨fun e ↦ hc (congrArg Prod.snd e), hy⟩) rfl)
   exact he
 
-private theorem pair_extreme (hD : Skew D) (hu : u ∈ D) (hv : v ∈ D)
-    {i : Bool} (h : Before i u v) (hne : u ≠ v) (hc : u.2 = v.2)
-    (hs : Strip (D.erase u)) : Extreme D i u := by
-  refine ⟨hu, fun y hy hyu ↦ ?_⟩
-  change Before i y u at hyu
-  by_contra hn
-  have hyv := hyu.trans h
-  have hr : v.1 = y.1 := by
-    by_cases hcol : y.2 = u.2
-    · exact congrArg Prod.fst (hs v (mem_erase.mpr ⟨hne.symm, hv⟩) y
-        (mem_erase.mpr ⟨hn, hy⟩) (hc.symm.trans hcol.symm))
-    · have hrev : Before (!i) v y := by cases i <;> exact hyv
-      exact same_row hD hs hv hy hrev hcol
-  exact hne (Prod.ext (hyu.fst_eq h hr.symm) hc)
-
 private theorem before_total {x y : Cell m w} (i : Bool) (h : x.1 = y.1) :
     Before i x y ∨ Before i y x := by
   cases i <;> simp [Before, Prod.le_def, h, le_total]
@@ -65,11 +50,7 @@ theorem paired_seconds (hD : Skew D) (p q : Corner D) (hd : p.val.1 ≠ q.val.1)
   have ha : a ∈ D := p.property.1
   have hb : b ∈ D := q.property.1
   have hab : Before i a b := p.property.before hb hc
-  have rev (x y : Cell m w) : Before q.val.1 x y ↔ Before i y x := by
-    unfold i
-    generalize p.val.1 = j at hd ⊢
-    generalize q.val.1 = k at hd ⊢
-    cases j <;> cases k <;> first | exact Iff.rfl | exact (hd rfl).elim
+  have rev := Before.flip (m := m) (w := w) hd
   -- Read the row from a in the direction determined by the corner.
   let S := (D.erase b).filter fun z ↦ z ≠ a ∧ Before i a z
   have row {z : Cell m w} (hz : z ∈ S) : z.1 = a.1 := by
@@ -220,8 +201,8 @@ theorem oneBound_of_pair (D : Finset (Cell m w)) (hD : Skew D)
     (hlt : u < v) (hc : u.2 = v.2) (hs : Strip (D.erase u)) : OneBound D := by
   classical
   have ht := hs.swap_erase hv hc
-  have hu' := pair_extreme hD hu hv (i := true) hlt.le hlt.ne hc hs
-  have hv' := pair_extreme hD hv hu (i := false) hlt.le hlt.ne.symm hc.symm ht
+  have hu' := Extreme.of_pair hD hu hv (i := true) hlt.le hlt.ne hc hs
+  have hv' := Extreme.of_pair hD hv hu (i := false) hlt.le hlt.ne.symm hc.symm ht
   let p : Corner D := ⟨(true, u), hu'⟩
   let q : Corner D := ⟨(false, v), hv'⟩
   have hpu (r : Corner D) (hr : r.val.2 = u) : r = p := corner_at_upper hu' hv hlt r hr
