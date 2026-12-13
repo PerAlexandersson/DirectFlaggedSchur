@@ -1,7 +1,7 @@
 name = "DirectFlaggedSchur"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["DirectFlaggedSchur"]
+defaultTargets = ["DirectFlaggedSchur", "Challenge"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -27,4 +27,8 @@ rev = "18854ce943d2e094c7af2655f4dc8b07beba9ff6"
 
 [[lean_lib]]
 name = "DirectFlaggedSchur"
+leanOptions = { autoImplicit = false, warningAsError = true }
+
+[[lean_lib]]
+name = "Challenge"
 leanOptions = { autoImplicit = false, warningAsError = true }

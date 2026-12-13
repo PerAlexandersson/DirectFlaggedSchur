@@ -1,3 +1,4 @@
+import Challenge
 import DirectFlaggedSchur
 import DirectFlaggedSchur.SwitchKernel
 import DirectFlaggedSchur.CornerWeights
@@ -39,6 +40,9 @@ import DirectFlaggedSchur.DoubleLetter
 import DirectFlaggedSchur.StripLetter
 import DirectFlaggedSchur.TwoExcess
 import Lean.Util.CollectAxioms
+
+-- The standalone challenge and the proved statement must agree definitionally.
+example : FlaggedChallenge.statement = FlaggedSkewSchur.WeakFlagTheorem := rfl
 
 open Lean in
 run_cmd do

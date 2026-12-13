@@ -15,9 +15,13 @@ Here $K_\alpha$ counts semistandard tableaux of shape $\lambda/\mu$
 and content $\alpha$ whose entries in row $r$
 lie in $[a_r,b_r]$.
 
+[Standalone challenge](Challenge.lean) ·
 [Lean statement](DirectFlaggedSchur/Basic.lean#L269-L274) ·
 [Proof](DirectFlaggedSchur.lean#L68-L71) ·
 [Proof outline](PROOF.md)
+
+The challenge needs only Mathlib. Prove `FlaggedChallenge.statement` in
+that file. The audit checks that it agrees definitionally with the main theorem.
 
 ```lean
 import DirectFlaggedSchur
