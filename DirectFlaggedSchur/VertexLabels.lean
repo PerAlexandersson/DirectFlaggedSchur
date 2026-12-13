@@ -16,7 +16,7 @@ import Mathlib.Tactic.Ring
 
 /-! # One linear equation per vertex
 
-Pin one label and use the extra coordinate as the remaining unknown.
+Only differences of labels occur, so one label can serve as the extra coordinate.
 In the homogeneous system a largest label propagates to all neighbors.
 -/
 
@@ -31,9 +31,8 @@ variable {V : Type} [Fintype V]
 private theorem max_label (w : V → V → ℝ) (hw : ∀ i j, 0 ≤ w i j)
     (hc : ∀ p : V → Prop, (∀ i j, 0 < w i j → p i → p j) → ∀ i j, p i → p j)
     (d : V → ℝ) (hd : ∀ i, 0 ≤ d i) (k : V) (hk : 0 < d k)
-    (x : V → ℝ) (z : ℝ) (hz : 0 ≤ z)
-    (h : ∀ i, (∑ j, w i j * (x i - x j)) + d i * z = 0) (hx : x k = 0) :
-    x = 0 ∧ z = 0 := by
+    (x : V → ℝ) (hz : 0 ≤ x k)
+    (h : ∀ i, (∑ j, w i j * (x i - x j)) + d i * x k = 0) : x = 0 := by
   obtain ⟨m, _, hm⟩ := univ.exists_max_image x ⟨k, mem_univ _⟩
   have he : ∀ i, x i = x m := by
     refine fun i ↦ hc (fun j ↦ x j = x m) ?_ m i rfl
@@ -45,39 +44,35 @@ private theorem max_label (w : V → V → ℝ) (hw : ∀ i j, 0 ≤ w i j)
         (sum_nonneg fun j _ ↦ hn j)
     have ht := congrFun ((Fintype.sum_eq_zero_iff_of_nonneg hn).mp hsum) v
     exact (sub_eq_zero.mp ((mul_eq_zero.mp ht).resolve_left huv.ne')).symm.trans hu
-  have hzero : x = 0 := funext fun i ↦ (he i).trans ((he k).symm.trans hx)
-  refine ⟨hzero, ?_⟩
-  have heq := h k
-  rw [hzero] at heq
-  simpa [hk.ne'] using heq
+  have hk0 : x k = 0 := by
+    simpa only [he, sub_self, mul_zero, sum_const_zero, zero_add,
+      mul_eq_zero, hk.ne', false_or] using h k
+  exact funext fun i ↦ (he i).trans ((he k).symm.trans hk0)
 
-/-- Solve the vertex equations with one extra variable and a pinned label. -/
+/-- Use the label at k for the extra coordinate, keeping one unknown per vertex. -/
 theorem vertex_labels (w : V → V → ℝ) (hw : ∀ i j, 0 ≤ w i j)
     (hc : ∀ p : V → Prop, (∀ i j, 0 < w i j → p i → p j) → ∀ i j, p i → p j)
     (d : V → ℝ) (hd : ∀ i, 0 ≤ d i) (k : V) (hk : 0 < d k) (f : V → ℝ) :
     ∃ (x : V → ℝ) (z : ℝ), ∀ i, (∑ j, w i j * (x i - x j)) + d i * z = f i := by
-  let A : ((V → ℝ) × ℝ) →ₗ[ℝ] ((V → ℝ) × ℝ) := {
-    toFun p := (fun i ↦ (∑ j, w i j * (p.1 i - p.1 j)) + d i * p.2, p.1 k)
-    map_add' p q := by
-      refine Prod.ext (funext fun i ↦ ?_) rfl
-      simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, add_sub_add_comm, mul_add,
-        sum_add_distrib]
+  let A : (V → ℝ) →ₗ[ℝ] (V → ℝ) := {
+    toFun x i := (∑ j, w i j * (x i - x j)) + d i * x k
+    map_add' x y := by
+      funext i
+      simp only [Pi.add_apply, add_sub_add_comm, mul_add, sum_add_distrib]
       abel
-    map_smul' c p := by
-      refine Prod.ext (funext fun i ↦ ?_) rfl
-      simp only [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+    map_smul' c x := by
+      funext i
+      simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
         ← mul_sub, mul_add, mul_sum, mul_left_comm c] }
   have hinj : Function.Injective A := by
     apply (injective_iff_map_eq_zero A).mpr
-    have hpos (p : (V → ℝ) × ℝ) (hp : A p = 0) (hz : 0 ≤ p.2) : p = 0 := by
-      have hh := max_label w hw hc d hd k hk p.1 p.2 hz
-        (fun i ↦ congrFun (congrArg Prod.fst hp) i) (congrArg Prod.snd hp)
-      exact Prod.ext hh.1 hh.2
-    intro p hp
-    rcases le_total 0 p.2 with hz | hz
-    · exact hpos p hp hz
-    · exact neg_eq_zero.mp (hpos (-p) (by rw [map_neg, hp, neg_zero]) (neg_nonneg.mpr hz))
-  obtain ⟨p, hp⟩ := (LinearMap.injective_iff_surjective.mp hinj) (f, 0)
-  exact ⟨p.1, p.2, fun i ↦ congrFun (congrArg Prod.fst hp) i⟩
+    have hpos (x : V → ℝ) (hx : A x = 0) (hz : 0 ≤ x k) : x = 0 :=
+      max_label w hw hc d hd k hk x hz (congrFun hx)
+    intro x hx
+    rcases le_total 0 (x k) with hz | hz
+    · exact hpos x hx hz
+    · exact neg_eq_zero.mp (hpos (-x) (by rw [map_neg, hx, neg_zero]) (neg_nonneg.mpr hz))
+  obtain ⟨x, hx⟩ := (LinearMap.injective_iff_surjective.mp hinj) f
+  exact ⟨x, x k, congrFun hx⟩
 
 end FlaggedSkewSchur

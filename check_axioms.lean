@@ -143,6 +143,7 @@ run_cmd do
       ``FlaggedSkewSchur.vertex_labels, ``FlaggedSkewSchur.cutConnected_of_top,
       ``FlaggedSkewSchur.cut_labels, ``FlaggedSkewSchur.cut_balance,
       ``FlaggedSkewSchur.switch_split_excess,
+      ``FlaggedSkewSchur.vertex_minimum,
       ``FlaggedSkewSchur.vertex_nonpos, ``FlaggedSkewSchur.extended_square,
       ``FlaggedSkewSchur.restricted_square,
       ``FlaggedSkewSchur.hasAtMostOnePositiveEigenvalue_of_quadratic_bound,

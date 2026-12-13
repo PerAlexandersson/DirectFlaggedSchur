@@ -40,9 +40,8 @@ private theorem middle_nonpos {L R F G : ℝ} (hL : 0 < L) (hR : 0 < R)
   apply nonpos_of_mul_nonpos_right _ hR
   linarith only [congrArg (· * G) h, mul_nonneg hL.le (sq_nonneg G)]
 
-/-- For each input to the local forms we can choose the extra coordinate
-so that the extended quadratic form is nonpositive. -/
-theorem vertex_nonpos [Nonempty M]
+section
+variable [Nonempty M]
     (B : S → M → ℝ) (E : M → T → ℝ) (l : S → ℝ) (r : T → ℝ)
     (L R : M → ℝ) (τ : S → T → Equiv.Perm M)
     (hB : ∀ s i, 0 ≤ B s i) (hE : ∀ i t, 0 ≤ E i t)
@@ -53,14 +52,20 @@ theorem vertex_nonpos [Nonempty M]
     (hp : ∀ s t i, B s (τ s t i) * E (τ s t i) t = B s i * E i t)
     (A : T → ℝ) (D : S → ℝ) (f g : M → ℝ)
     (hA : ∀ t, LocalBlock B (fun i ↦ E i t) l L f (fun s ↦ τ s t) (A t))
-    (hD : ∀ s, LocalBlock (fun t i ↦ E i t) (B s) r R g (τ s) (D s)) :
-    ∃ z : ℝ, (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
+    (hD : ∀ s, LocalBlock (fun t i ↦ E i t) (B s) r R g (τ s) (D s))
+include hB hE hl hr hL hR hLp hRp hc hp hA hD
+
+/-- The extended form is nonpositive on the hyperplane C + zW = 0.
+The same vertex labels give both the equation and the inequality. -/
+theorem vertex_minimum :
+    ∃ z : ℝ, (∑ i, (R i * f i + L i * g i)) + z * (∑ i, L i * R i) = 0 ∧
+      (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
       2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) ≤ 0 := by
   obtain ⟨x, y, v, z, hy, hv, hx⟩ :=
     cut_labels B E l r L R hB hE hl hr hLp hRp hc f g
-  refine ⟨z, ?_⟩
   let a (i t) := y t - x i
   let b (s i) := v s - x i
+  refine ⟨z, cut_balance (a := a) (b := b) hL hR hy hv hx, ?_⟩
   let U (i) := ∑ s, B s i * l s * b s i
   let V (i) := ∑ t, E i t * r t * a i t
   have htop := sum_le_sum (s := univ) fun t _ ↦ mul_le_mul_of_nonneg_left
@@ -85,16 +90,20 @@ theorem vertex_nonpos [Nonempty M]
     simp only [mul_sub, sum_sub_distrib, ← sum_mul, hR, V]
   have hb (i) : ∑ s, B s i * l s * (z - b s i) = L i * z - U i := by
     simp only [mul_sub, sum_sub_distrib, ← sum_mul, hL, U]
-  have hm : (∑ i, (∑ t, E i t * r t * z) * (∑ s, B s i * l s * z)) =
-      z ^ 2 * (∑ i, L i * R i) := by
-    rw [mul_sum]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← sum_mul, ← sum_mul, hR, hL]
-    ring
-  rw [hm] at hex
-  simp only [ha, hb] at hex
+  have mass (i) : R i * z * (L i * z) = z ^ 2 * (L i * R i) := by ring
+  simp only [ha, hb, ← sum_mul, hL, hR, mass, ← mul_sum] at hex
   rw [sum_add_distrib]
   linarith only [htop, hbot, hmid, hex]
+
+/-- For each input to the local forms we can choose the extra coordinate
+so that the extended quadratic form is nonpositive. -/
+theorem vertex_nonpos :
+    ∃ z : ℝ, (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
+      2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) ≤ 0 := by
+  obtain ⟨z, _, h⟩ := vertex_minimum B E l r L R τ hB hE hl hr hL hR hLp hRp hc hp A D f g hA hD
+  exact ⟨z, h⟩
+
+end
 
 /-- Completing the square gives a single linear functional controlling the
 extended form on the entire space, including the extra coordinate. -/
@@ -128,7 +137,9 @@ theorem restricted_square [Nonempty T]
     have : IsEmpty M := not_nonempty_iff.mp he
     simp at hW
   have hconn := cutConnected_of_top B E r R hB hE hR hRp hdown hc
-  have h := vertex_nonpos B E l r L R τ hB hE hl hr hL hR hLp hRp hconn hp A D f g hA hD
-  simpa using extended_square hW h 0
+  obtain ⟨z, hz, h⟩ := vertex_minimum B E l r L R τ hB hE hl hr hL hR hLp hRp
+    hconn hp A D f g hA hD
+  rw [le_div_iff₀ hW]
+  linarith only [mul_nonpos_of_nonneg_of_nonpos hW.le h, congrArg (· ^ 2) hz]
 
 end FlaggedSkewSchur
