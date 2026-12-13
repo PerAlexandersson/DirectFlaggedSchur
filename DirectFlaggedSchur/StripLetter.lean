@@ -23,22 +23,13 @@ variable {m w : ℕ} {D : Finset (Cell m w)}
 private def singletonRow (D : Finset (Cell m w)) (x : Cell m w) : Prop :=
   ∀ y ∈ D, y.1 = x.1 → y = x
 
-private theorem strip_subset {S : Finset (Cell m w)} (h : Strip D) (hS : S ⊆ D) : Strip S :=
-  fun x hx y hy ↦ h x (hS hx) y (hS hy)
-
-private theorem row_eq_of_le (hD : Skew D) (hs : Strip D) {x y : Cell m w}
-    (hx : x ∈ D) (hy : y ∈ D) (hxy : x ≤ y) : x.1 = y.1 := by
-  have hz : (x.1, y.2) ∈ D := hD x hx y hy _ ⟨le_rfl, hxy.2⟩ ⟨hxy.1, le_rfl⟩
-  have he : (x.1, y.2) = y := hs _ hz y hy rfl
-  have hf := congrArg (fun a : Cell m w ↦ a.1) he
-  exact hf
+theorem Strip.erase (h : Strip D) (x : Cell m w) : Strip (D.erase x) :=
+  fun _ hy _ hz ↦ h _ (mem_of_mem_erase hy) _ (mem_of_mem_erase hz)
 
 private theorem row_eq_of_order (hD : Skew D) (hs : Strip D) (inner : Bool)
-    {x y : Cell m w} (hx : x ∈ D) (hy : y ∈ D)
-    (hxy : if inner then x ≤ y else y ≤ x) : x.1 = y.1 := by
-  cases inner
-  · exact (row_eq_of_le hD hs hy hx hxy).symm
-  · exact row_eq_of_le hD hs hx hy hxy
+    {x y : Cell m w} (hx : x ∈ D) (hy : y ∈ D) (hxy : Before inner x y) : x.1 = y.1 := by
+  have he := congrArg Prod.fst (hs _ (hxy.box hD hx hy).2.2.1 y hy rfl)
+  exact he
 
 private def columnOrder (inner : Bool) (x : Cell m w) : Fin w :=
   if inner then x.2 else x.2.rev
@@ -49,24 +40,13 @@ private theorem order_iff (inner : Bool) {x y : Cell m w} (hr : x.1 = y.1) :
 
 private theorem eq_of_columns (inner : Bool) {x y : Cell m w} (hr : x.1 = y.1)
     (hc : columnOrder inner x = columnOrder inner y) : x = y := by
-  apply le_antisymm
-  · cases inner
-    · exact ⟨hr.le, Fin.rev_le_rev.mp hc.ge⟩
-    · exact ⟨hr.le, hc.le⟩
-  · cases inner
-    · exact ⟨hr.ge, Fin.rev_le_rev.mp hc.le⟩
-    · exact ⟨hr.ge, hc.ge⟩
+  apply Prod.ext hr
+  cases inner <;> simpa [columnOrder] using hc
 
 private theorem seconds_same_row (hD : Skew D) (hs : Strip D) (p : Corner D)
-    {y : Cell m w} (hy : y ∈ seconds p) : y.1 = p.val.2.1 := by
-  obtain ⟨hy, hnew, hold, _⟩ := (mem_seconds p y).mp hy
-  have hyD := (mem_erase.mp hy).2
-  by_contra hn
-  apply hold
-  refine ⟨hyD, fun x hx hxy ↦ hnew.2 x (mem_erase.mpr ⟨?_, hx⟩) hxy⟩
-  intro he
-  subst x
-  exact hn ((row_eq_of_order hD hs p.val.1 hx hyD hxy).symm)
+    {y : Cell m w} (hy : y ∈ seconds p) : y.1 = p.val.2.1 :=
+  (row_eq_of_order hD hs p.val.1 p.property.1
+    (mem_of_mem_erase ((mem_seconds p y).mp hy).1) (second_after hy)).symm
 
 open scoped Classical in
 private theorem seconds_card (hD : Skew D) (hs : Strip D) (p : Corner D) :
@@ -108,23 +88,30 @@ private theorem seconds_card (hD : Skew D) (hs : Strip D) (p : Corner D) :
     rcases le_total (columnOrder p.val.1 y) (columnOrder p.val.1 p.val.2) with h | h
     · exact p.property.2 y hyD ((order_iff _ hr).mpr h)
     · exact (he.2 p.val.2 p.property.1 ((order_iff _ hr.symm).mpr h)).symm
-  · exact strip_subset hs ((erase_subset _ _).trans (erase_subset _ _))
-
-private theorem singletonRow_of_extremes {x : Cell m w}
-    (hmin : Extreme D true x) (hmax : Extreme D false x) : singletonRow D x := by
-  intro y hy hr
-  rcases le_total y.2 x.2 with h | h
-  · exact hmin.2 y hy ⟨hr.le, h⟩
-  · exact hmax.2 y hy ⟨hr.ge, h⟩
+  · exact (hs.erase p.val.2).erase y
 
 private theorem singletonRow_of_shared (p q : Corner D) (h : p ≠ q)
     (he : p.val.2 = q.val.2) : singletonRow D p.val.2 := by
-  have hkind : p.val.1 ≠ q.val.1 := fun hk ↦ h (Subtype.ext (Prod.ext hk he))
-  cases hp : p.val.1 <;> cases hq : q.val.1
-  · exact (hkind (hp.trans hq.symm)).elim
-  · exact singletonRow_of_extremes (he.symm ▸ hq ▸ q.property) (hp ▸ p.property)
-  · exact singletonRow_of_extremes (hp ▸ p.property) (he.symm ▸ hq ▸ q.property)
-  · exact (hkind (hp.trans hq.symm)).elim
+  have hd : p.val.1 ≠ q.val.1 := fun hk ↦ h (Subtype.ext (Prod.ext hk he))
+  intro y hy hr
+  rcases le_total (columnOrder p.val.1 y) (columnOrder p.val.1 p.val.2) with hl | hl
+  · exact p.property.2 y hy ((order_iff _ hr).mpr hl)
+  · rw [he]
+    exact q.property.2 y hy ((Before.flip hd _ _).mpr (he ▸ (order_iff _ hr.symm).mpr hl))
+
+open scoped Classical in
+/-- In a strip, a corner starts one domino unless it is also a corner of
+the opposite kind, in which case it is alone in its row. -/
+theorem strip_domino (hD : Skew D) (hs : Strip D) (p : Corner D) {j : Bool}
+    (hd : p.val.1 ≠ j) :
+    (seconds p).card + (if Extreme D j p.val.2 then 1 else 0) = 1 := by
+  have he : Extreme D j p.val.2 ↔ singletonRow D p.val.2 := by
+    refine ⟨fun h ↦ ?_, fun h ↦ ⟨p.property.1, fun y hy hl ↦
+      h y hy (row_eq_of_order hD hs j hy p.property.1 hl)⟩⟩
+    exact singletonRow_of_shared p ⟨(j, p.val.2), h⟩
+      (fun he ↦ hd (congrArg (fun q ↦ q.val.1) he)) rfl
+  rw [seconds_card hD hs, if_congr he rfl rfl]
+  split <;> rfl
 
 /-- For a horizontal strip the only deficient blocks of the one-letter matrix
 are the two corner indices of each singleton row. -/
@@ -153,12 +140,12 @@ theorem oneBound_of_strip (D : Finset (Cell m w)) (hD : Skew D) (hs : Strip D) :
       cases j with
       | none => simp [oneEntry, hs, B]
       | some q =>
-        have hq := strip_subset hs (erase_subset q.val.2 D)
+        have hq := hs.erase q.val.2
         simp [oneEntry, hq, B]
     | some p =>
       cases j with
       | none =>
-        have hp := strip_subset hs (erase_subset p.val.2 D)
+        have hp := hs.erase p.val.2
         simp [oneEntry, hp, B]
       | some q =>
         rw [hb]
@@ -171,7 +158,7 @@ theorem oneBound_of_strip (D : Finset (Cell m w)) (hD : Skew D) (hs : Strip D) :
           · have hsingle := singletonRow_of_shared q p (Ne.symm he) hcell.symm
             simp [oneEntry, he, hcell, hsingle]
           · have hstrip : Strip ((D.erase p.val.2).erase q.val.2) :=
-              strip_subset hs ((erase_subset _ _).trans (erase_subset _ _))
+              (hs.erase p.val.2).erase q.val.2
             simp [oneEntry, he, hcell, hstrip]
   intro x y hx
   rw [hM] at hx ⊢

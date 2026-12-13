@@ -51,11 +51,13 @@ We prove the marked inequality by induction on the alphabet size.
   diagram. With one available letter, a filling exists precisely when
   the remaining cells occupy distinct columns. In the case of one
   doubled column, let $p$ and $q$ be its upper and lower cells.
-  In [DoubleLetter](DirectFlaggedSchur/DoubleLetter.lean) we prove
-  `paired_seconds`. If there is a cell to the right of $p$, its nearest
-  neighbor there gives an inner domino. Otherwise $p,q$ form an outer
-  domino. Applying the same argument from $q$ accounts for the remaining
-  possibilities. Thus the two diagonal entries sum to two.
+  Delete $q$. In the resulting horizontal strip, $p$ starts a unique
+  inner domino or is alone in its row by
+  [`strip_domino`](DirectFlaggedSchur/StripLetter.lean). Restoring the
+  maximal cell $q$ preserves the horizontal choice. In the singleton
+  case $p,q$ form an outer domino. In
+  [`oneBound_of_pair`](DirectFlaggedSchur/DoubleLetter.lean) we apply
+  `paired_seconds` at both ends to obtain $M_{pp}+M_{qq}=2$.
   In [TwoExcess](DirectFlaggedSchur/TwoExcess.lean) both deletions must
   leave every occupied column nonempty.
   In [MarkedSingle](DirectFlaggedSchur/MarkedSingle.lean) we identify
@@ -170,8 +172,9 @@ The package pins Lean and Mathlib v4.35.0. We use the Lorentzian
 predicate from [RealRooted](https://github.com/PerAlexandersson/RealRooted).
 LeanLGV is also pinned in the dependency graph.
 
-The audit checks the transitive axioms of 166 declarations, including
-the final theorem, the weighted marked bound, the restricted square
+The [audit](check_axioms.lean) checks that the challenge statement agrees
+with the proved statement by reflexivity. It checks the transitive axioms
+of the final theorem, the weighted marked bound, the restricted square
 inequality, support exchange and convergence. It rejects imports of the
 earlier proof modules and checks that the padded theorem is absent from
 the imported environment.

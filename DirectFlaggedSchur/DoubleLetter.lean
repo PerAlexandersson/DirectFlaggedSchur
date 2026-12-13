@@ -6,7 +6,7 @@ Authors: Per Alexandersson
 module
 
 public import DirectFlaggedSchur.Collision
-import Mathlib.Data.Finset.Max
+import DirectFlaggedSchur.StripLetter
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 
@@ -20,22 +20,16 @@ open Finset
 
 variable {m w : ℕ} {D : Finset (Cell m w)} {u v : Cell m w}
 
-private theorem strip_subset {S T : Finset (Cell m w)} (h : Strip T) (hle : S ⊆ T) :
-    Strip S := fun x hx y hy he ↦ h x (hle hx) y (hle hy) he
-
--- Outside the doubled column every comparable cell lies in the same row.
-private theorem same_row (hD : Skew D) (hs : Strip (D.erase u))
-    {i : Bool} {x y : Cell m w} (hx : x ∈ D) (hy : y ∈ D) (h : Before i x y)
-    (hc : y.2 ≠ u.2) : x.1 = y.1 := by
-  have hm := (h.box hD hx hy).2.2.1
-  have hn : (x.1, y.2) ≠ u := fun e ↦ by have h := congrArg Prod.snd e; exact hc h
-  have he := congrArg Prod.fst (hs _ (mem_erase.mpr ⟨hn, hm⟩) y
-    (mem_erase.mpr ⟨fun e ↦ hc (congrArg Prod.snd e), hy⟩) rfl)
-  exact he
-
-private theorem before_total {x y : Cell m w} (i : Bool) (h : x.1 = y.1) :
-    Before i x y ∨ Before i y x := by
-  cases i <;> simp [Before, Prod.le_def, h, le_total]
+-- Deleting an opposite corner cannot expose a new corner of our kind.
+private theorem extreme_erase_iff {S : Finset (Cell m w)} (hS : S ⊆ D)
+    {i : Bool} (q : Corner D) (hd : i ≠ q.val.1) {x : Cell m w} (hx : x ≠ q.val.2) :
+    Extreme (S.erase q.val.2) i x ↔ Extreme S i x := by
+  constructor
+  · rintro ⟨hm, he⟩
+    refine ⟨mem_of_mem_erase hm, fun y hy h ↦ he y (mem_erase.mpr ⟨?_, hy⟩) h⟩
+    rintro rfl
+    exact hx (q.property.2 x (hS (mem_of_mem_erase hm)) ((Before.flip hd _ _).mpr h))
+  · exact fun h ↦ ⟨mem_erase.mpr ⟨hx, h.1⟩, fun y hy ↦ h.2 y (mem_of_mem_erase hy)⟩
 
 /-- At one end of the doubled column we can extend a horizontal domino
 exactly when the other end cannot start a vertical domino. -/
@@ -44,74 +38,23 @@ theorem paired_seconds (hD : Skew D) (p q : Corner D) (hd : p.val.1 ≠ q.val.1)
     (hs : Strip (D.erase p.val.2)) (ht : Strip (D.erase q.val.2)) :
     ((seconds p).erase q.val.2).card + (if p.val.2 ∈ seconds q then 1 else 0) = 1 := by
   classical
-  let i := p.val.1
-  let a := p.val.2
-  let b := q.val.2
-  have ha : a ∈ D := p.property.1
-  have hb : b ∈ D := q.property.1
-  have hab : Before i a b := p.property.before hb hc
-  have rev := Before.flip (m := m) (w := w) hd
-  -- Read the row from a in the direction determined by the corner.
-  let S := (D.erase b).filter fun z ↦ z ≠ a ∧ Before i a z
-  have row {z : Cell m w} (hz : z ∈ S) : z.1 = a.1 := by
-    obtain ⟨hm, hza, haz⟩ := mem_filter.mp hz
-    obtain ⟨hzb, hzD⟩ := mem_erase.mp hm
-    have hcol : z.2 ≠ a.2 := fun h ↦ hzb
-      (hs z (mem_erase.mpr ⟨hza, hzD⟩) b (mem_erase.mpr ⟨hne.symm, hb⟩) (h.trans hc))
-    exact (same_row hD hs ha hzD haz hcol).symm
-  let A := (seconds p).erase b
-  have sub : A ⊆ S := by
-    intro z hz
-    obtain ⟨hzb, hy⟩ := mem_erase.mp hz
-    obtain ⟨hza, hzD⟩ := mem_erase.mp ((mem_seconds p z).mp hy).1
-    exact mem_filter.mpr ⟨mem_erase.mpr ⟨hzb, hzD⟩, hza, second_after hy⟩
-  -- The vertical choice at b is available precisely when this row ends at a.
-  have vert : a ∈ seconds q ↔ ¬ S.Nonempty := by
-    rw [mem_seconds]
-    constructor
-    · rintro ⟨_, he, _, _⟩ ⟨z, hz⟩
-      obtain ⟨hm, hn, h⟩ := mem_filter.mp hz
-      exact hn (he.2 z hm ((rev z a).mpr h))
-    · intro h
-      have hm := mem_erase.mpr ⟨hne, ha⟩
-      refine ⟨hm, ⟨hm, fun z hz hza ↦ ?_⟩, ?_, strip_subset ht (erase_subset _ _)⟩
-      · exact Classical.byContradiction fun hn ↦ h ⟨z, mem_filter.mpr ⟨hz, hn, (rev z a).mp hza⟩⟩
-      · exact fun he ↦ hne (he.2 b hb ((rev b a).mpr hab)).symm
-  change A.card + (if a ∈ seconds q then 1 else 0) = 1
-  by_cases hn : S.Nonempty
-  · rw [ite_eq_right (fun h ↦ (vert.mp h) hn), add_zero]
-    have hle : A.card ≤ 1 := by
-      refine card_le_one.mpr fun x hx y hy ↦ ?_
-      have he := ((mem_seconds p x).mp (mem_of_mem_erase hx)).2.1
-      have hf := ((mem_seconds p y).mp (mem_of_mem_erase hy)).2.1
-      rcases before_total i ((row (sub hx)).trans (row (sub hy)).symm) with h | h
-      · exact hf.2 _ he.1 h
-      · exact (he.2 _ hf.1 h).symm
-    apply le_antisymm hle
-    -- The first cell in the row after a is the unique horizontal choice.
-    obtain ⟨y, hy, hmin⟩ := S.exists_min_image
-      (fun z ↦ if i then z.2.val else w - z.2.val) hn
-    obtain ⟨hm, hya, hay⟩ := mem_filter.mp hy
-    obtain ⟨hyb, hyD⟩ := mem_erase.mp hm
-    have hm' := mem_erase.mpr ⟨hya, hyD⟩
-    refine card_pos.mpr ⟨y, mem_erase.mpr ⟨hyb, (mem_seconds p y).mpr
-      ⟨hm', ⟨hm', ?_⟩, fun h ↦ hya (h.2 a ha hay).symm, strip_subset hs (erase_subset _ _)⟩⟩⟩
-    intro z hz hzy
-    change Before i z y at hzy
-    obtain ⟨hza, hzD⟩ := mem_erase.mp hz
-    have hcol : y.2 ≠ a.2 := fun h ↦ hyb
-      (hs y hm' b (mem_erase.mpr ⟨hne.symm, hb⟩) (h.trans hc))
-    have hr := same_row hD hs hzD hyD hzy hcol
-    have haz := (before_total i (hr.trans (row hy))).resolve_left
-      (fun h ↦ hza (p.property.2 z hzD h))
-    have hzb : z ≠ b := fun e ↦ hne (Prod.ext
-      ((row hy).symm.trans (hr.symm.trans (congrArg Prod.fst e))) hc)
-    have h := hmin z (mem_filter.mpr ⟨mem_erase.mpr ⟨hzb, hzD⟩, hza, haz⟩)
-    apply Prod.ext hr
-    apply Fin.ext
-    cases i <;> simp [Before, Prod.le_def] at hzy h <;> lia
-  · rw [ite_eq_left (vert.mpr hn), card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp
-      (fun h ↦ hn (h.mono sub))), zero_add]
+  let r : Corner (D.erase q.val.2) :=
+    ⟨p.val, (extreme_erase_iff (Subset.refl D) q hd hne).mpr p.property⟩
+  have horizontal : (seconds p).erase q.val.2 = seconds r := by
+    ext x
+    by_cases hx : x = q.val.2
+    · simp [hx, mem_seconds, r]
+    simp only [mem_erase, mem_seconds, r, hs.erase x, (ht.erase p.val.2).erase x, and_true]
+    rw [erase_right_comm, extreme_erase_iff (erase_subset _ D) q hd hx,
+      extreme_erase_iff (Subset.refl D) q hd hx]
+    simp [hx]
+  have vertical : p.val.2 ∈ seconds q ↔ Extreme (D.erase q.val.2) q.val.1 p.val.2 := by
+    have hm := mem_erase.mpr (And.intro hne p.property.1)
+    have hn : ¬ Extreme D q.val.1 p.val.2 := fun h ↦
+      hne (extreme_same _ h q.property hc)
+    simp [mem_seconds, hm, hn, ht.erase p.val.2]
+  rw [horizontal, if_congr vertical rfl rfl]
+  exact strip_domino (hD.erase_extreme q.property) ht r hd
 
 private theorem corner_at_upper (hu : Extreme D true u) (hv : v ∈ D) (hlt : u < v)
     (p : Corner D) (hp : p.val.2 = u) : p = ⟨(true, u), hu⟩ := by
@@ -168,7 +111,7 @@ private theorem matrix_row_one (p : Corner D) (hs : Strip (D.erase p.val.2))
   | some q =>
     have hpq : p ≠ q := fun h ↦ hj (congrArg some h)
     have hne : p.val.2 ≠ q.val.2 := fun h ↦ hpq (hcell q h.symm).symm
-    have hstrip := strip_subset hs (erase_subset q.val.2 (D.erase p.val.2))
+    have hstrip := hs.erase q.val.2
     rw [matrix_offdiag p q hpq, ite_eq_left (And.intro hne hstrip)]
 
 private theorem other_seconds_empty (hu : Extreme D true u) (hv : Extreme D false v)
