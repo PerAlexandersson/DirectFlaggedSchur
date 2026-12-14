@@ -49,30 +49,6 @@ private theorem seconds_unique (he : excess D = 2) (p : Corner D) :
   exact (mem_erase.mp hr).1 (ht _ (mem_erase.mpr ⟨hrz, mem_of_mem_erase hr⟩)
     _ (mem_erase.mpr ⟨hne, hm⟩) hc)
 
-private theorem same_column_second (hD : Skew D) (he : excess D = 2)
-    {p q : Corner D} (hne : p ≠ q) (hc : p.val.2.2 = q.val.2.2)
-    (hxq : p.val.2 ≠ q.val.2) {y : Cell m w} (hy : y ∈ seconds p) :
-    y.2 = p.val.2.2 := by
-  obtain ⟨hm, ha, _, hs⟩ := (mem_seconds p y).mp hy
-  obtain ⟨r, hr, hry⟩ := survives he p.property.1 hm hs (mem_of_mem_erase hm)
-  have hrD := mem_of_mem_erase (mem_of_mem_erase hr)
-  have hxy : Before p.val.1 p.val.2 y := second_after hy
-  have hyr := ha.before (mem_of_mem_erase hr) hry.symm
-  obtain ⟨ht, htr, _⟩ := (hxy.trans hyr).box hD p.property.1 hrD
-  by_contra hn
-  have htne : (r.1, p.val.2.2) ≠ p.val.2 := by
-    intro ht'
-    have hrow := congrArg Prod.fst ht'
-    exact (mem_erase.mp hr).1 (Prod.ext (hxy.fst_eq hyr hrow.symm).symm hry)
-  have hty : (r.1, p.val.2.2) ≠ y :=
-    fun h ↦ by have H := congrArg Prod.snd h.symm; exact hn H
-  have hqy : q.val.2 ≠ y := fun h ↦ hn ((congrArg Prod.snd h.symm).trans hc.symm)
-  have htq := hs _ (mem_erase.mpr ⟨hty, mem_erase.mpr ⟨htne, ht⟩⟩)
-    _ (mem_erase.mpr ⟨hqy, mem_erase.mpr ⟨hxq.symm, q.property.1⟩⟩) hc
-  rw [htq] at htr
-  have hrq := opposite_extreme hne hc hrD htr
-  exact hn (hry.symm.trans ((congrArg Prod.snd hrq).trans hc.symm))
-
 /-- Two deletions must preserve every column. In a crowded column with both
 corners, repeating a corner has the same count as deleting both ends. -/
 theorem oneBound_of_excess_two (D : Finset (Cell m w)) (hD : Skew D) (he : excess D = 2) :
@@ -88,8 +64,24 @@ theorem oneBound_of_excess_two (D : Finset (Cell m w)) (hD : Skew D) (he : exces
   have hq := mem_erase.mpr ⟨hxq.symm, q.property.1⟩
   constructor
   · rintro ⟨y, hy⟩
-    have hcy := same_column_second hD he hne hc hxq hy
-    exact ⟨hxq, Strip.swap_erase ((mem_seconds p y).mp hy).2.2.2 hq (hcy.trans hc)⟩
+    obtain ⟨hm, ha, _, hs⟩ := (mem_seconds p y).mp hy
+    refine ⟨hxq, ?_⟩
+    by_cases hcy : y.2 = q.val.2.2
+    · exact hs.swap_erase hq hcy
+    -- Swap the first deletion from p to q. Then y would start the unique
+    -- vertical pair, although p still precedes it.
+    obtain ⟨r, hr, hry⟩ := survives he p.property.1 hm hs (mem_of_mem_erase hm)
+    have hq' := mem_erase.mpr ⟨fun e ↦ hcy (congrArg Prod.snd e.symm), q.property.1⟩
+    rw [erase_right_comm] at hs
+    have ht := hs.swap_erase hq' hc
+    rw [erase_right_comm] at ht
+    have hy' := mem_erase.mpr ⟨fun e ↦ hcy (congrArg Prod.snd e), mem_of_mem_erase hm⟩
+    have hr' := mem_erase.mpr ⟨fun e ↦ hcy (hry.symm.trans (congrArg Prod.snd e)),
+      mem_of_mem_erase (mem_of_mem_erase hr)⟩
+    have hext := Extreme.of_pair (hD.erase_extreme q.property) hy' hr'
+      (ha.before (mem_of_mem_erase hr) hry.symm) (mem_erase.mp hr).1.symm hry.symm ht
+    exact ((mem_erase.mp hm).1
+      (hext.2 _ (mem_erase.mpr ⟨hxq, p.property.1⟩) (second_after hy)).symm).elim
   rintro ⟨_, hs⟩
   obtain ⟨y, hy, hcy⟩ := survives he p.property.1 hq hs p.property.1
   have hm := mem_of_mem_erase hy

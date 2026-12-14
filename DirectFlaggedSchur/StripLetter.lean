@@ -6,7 +6,7 @@ Authors: Per Alexandersson
 module
 
 public import DirectFlaggedSchur.Cells
-import DirectFlaggedSchur.Collision
+import DirectFlaggedSchur.OneBlocks
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.ByContra
 
@@ -117,51 +117,13 @@ theorem strip_domino (hD : Skew D) (hs : Strip D) (p : Corner D) {j : Bool}
 are the two corner indices of each singleton row. -/
 theorem oneBound_of_strip (D : Finset (Cell m w)) (hD : Skew D) (hs : Strip D) : OneBound D := by
   classical
-  let B (a : Cell m w) (i : OneIndex D) : ℝ := match i with
-    | none => 0
-    | some p => if p.val.2 = a ∧ singletonRow D a then 1 else 0
-  have hb (p q : Corner D) : (∑ a, B a (some p) * B a (some q)) =
-      if p.val.2 = q.val.2 ∧ singletonRow D p.val.2 then 1 else 0 := by
-    rw [Finset.sum_eq_single p.val.2]
-    · by_cases he : p.val.2 = q.val.2
-      · by_cases hsingle : singletonRow D p.val.2 <;> simp [B, ← he, hsingle]
-      · simp [B, he, Ne.symm he]
-    · intro a _ ha
-      simp [B, Ne.symm ha]
-    · simp
-  have hM : oneMatrix D = vecMulVec (1 : OneIndex D → ℝ) 1 -
-      ∑ a, vecMulVec (B a) (B a) := by
-    apply Matrix.ext
-    intro i j
-    simp only [oneMatrix, Matrix.of_apply, Matrix.sub_apply, Matrix.sum_apply,
-      vecMulVec_apply, Pi.one_apply, one_mul]
-    cases i with
-    | none =>
-      cases j with
-      | none => simp [oneEntry, hs, B]
-      | some q =>
-        have hq := hs.erase q.val.2
-        simp [oneEntry, hq, B]
-    | some p =>
-      cases j with
-      | none =>
-        have hp := hs.erase p.val.2
-        simp [oneEntry, hp, B]
-      | some q =>
-        rw [hb]
-        by_cases he : p = q
-        · subst q
-          by_cases hsingle : singletonRow D p.val.2
-          · simp [oneEntry, seconds_card hD hs, hsingle]
-          · simp [oneEntry, seconds_card hD hs, hsingle]
-        · by_cases hcell : p.val.2 = q.val.2
-          · have hsingle := singletonRow_of_shared q p (Ne.symm he) hcell.symm
-            simp [oneEntry, he, hcell, hsingle]
-          · have hstrip : Strip ((D.erase p.val.2).erase q.val.2) :=
-              (hs.erase p.val.2).erase q.val.2
-            simp [oneEntry, he, hcell, hstrip]
-  intro x y hx
-  rw [hM] at hx ⊢
-  exact reverse_cauchy_schwarz_sub_outer_products 1 B x y hx
+  refine oneBound_of_columns D (fun _ ↦ True) (fun p ↦ by simp [hs, hs.erase p.val.2])
+    (fun p ↦ ?_) (fun _ _ ↦ trivial) (fun p q hpq hc ↦ ?_) (fun p q _ ↦ ?_)
+  · rw [seconds_card hD hs]
+    split <;> simp
+  · have hcell := hs _ p.property.1 _ q.property.1 hc
+    rw [← card_pos, seconds_card hD hs, ite_eq_left (singletonRow_of_shared p q hpq hcell)]
+    simp [hcell]
+  · simp [(hs.erase p.val.2).erase q.val.2]
 
 end FlaggedSkewSchur

@@ -38,6 +38,7 @@ import DirectFlaggedSchur.RowEquiv
 import DirectFlaggedSchur.SingleFill
 import DirectFlaggedSchur.DoubleLetter
 import DirectFlaggedSchur.StripLetter
+import DirectFlaggedSchur.OneBlocks
 import DirectFlaggedSchur.TwoExcess
 import Lean.Util.CollectAxioms
 
@@ -136,6 +137,7 @@ run_cmd do
       ``FlaggedSkewSchur.Extreme.of_pair,
       ``FlaggedSkewSchur.Strip.erase, ``FlaggedSkewSchur.strip_domino,
       ``FlaggedSkewSchur.Strip.swap_erase, ``FlaggedSkewSchur.paired_seconds,
+      ``FlaggedSkewSchur.oneBound_of_columns, ``FlaggedSkewSchur.oneBound_of_crowded,
       ``FlaggedSkewSchur.oneBound_of_strip, ``FlaggedSkewSchur.oneBound_of_pair,
       ``FlaggedSkewSchur.oneBound_of_excess_two, ``FlaggedSkewSchur.oneBound_of_excess_gt_two,
       ``FlaggedSkewSchur.oneBound_of_skew,

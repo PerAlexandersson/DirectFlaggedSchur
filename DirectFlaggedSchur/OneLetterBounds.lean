@@ -7,8 +7,6 @@ module
 
 public import DirectFlaggedSchur.QuadraticBound
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-! # Matrix inequalities for the one-letter case -/
 
@@ -75,39 +73,11 @@ theorem reverse_cauchy_schwarz_two_special (H : Matrix ι ι ℝ) (p q : ι)
   classical
   let a (i : ι) : ℝ := if i = p ∨ i = q then 1 else 0
   let b (i : ι) : ℝ := if i = p ∨ i = q then H i i / 2 else 1
-  have hin (i : ι) (hi : i = p ∨ i = q) : a i = 1 ∧ b i = H i i / 2 := by
-    simp only [a, b, ite_eq_left hi, and_self]
-  have hother (i : ι) (hi : ¬ (i = p ∨ i = q)) : a i = 0 ∧ b i = 1 := by
-    simp only [a, b, ite_eq_right hi, and_self]
   have he : H = vecMulVec a b + vecMulVec b a := by
-    apply Matrix.ext
-    intro i j
-    change H i j = a i * b j + b i * a j
-    by_cases hi : i = p ∨ i = q
-    · by_cases hj : j = p ∨ j = q
-      · rw [(hin i hi).1, (hin j hj).1, one_mul, mul_one]
-        by_cases hij : i = j
-        · subst j
-          rw [(hin i hi).2]
-          ring
-        have hsum : H i i + H j j = 2 := by
-          rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
-          · exact (hij rfl).elim
-          · exact hdiag
-          · rwa [add_comm]
-          · exact (hij rfl).elim
-        rw [hmeet i j hij (hi.elim Or.inl (Or.inr ∘ Or.inl)), (hin i hi).2, (hin j hj).2]
-        linarith
-      · have hij : i ≠ j := fun hij ↦ hj (hij ▸ hi)
-        rw [(hin i hi).1, (hother j hj).1, (hother j hj).2, mul_zero, mul_one, add_zero]
-        exact hmeet i j hij (hi.elim Or.inl (Or.inr ∘ Or.inl))
-    · by_cases hj : j = p ∨ j = q
-      · have hij : i ≠ j := fun hij ↦ hi (hij.symm ▸ hj)
-        rw [(hother i hi).1, (hother i hi).2, (hin j hj).1, zero_mul, mul_one, zero_add]
-        exact hmeet i j hij (Or.inr (Or.inr hj))
-      · rw [(hother i hi).1, (hother j hj).1, zero_mul, mul_zero, zero_add]
-        exact hout i j (fun h ↦ hi (Or.inl h)) (fun h ↦ hi (Or.inr h))
-          (fun h ↦ hj (Or.inl h)) (fun h ↦ hj (Or.inr h))
+    ext i j
+    simp only [Matrix.add_apply, vecMulVec_apply, a, b]
+    -- Only the mixed entry on p,q needs the diagonal sum.
+    split_ifs <;> grind
   rw [he] at hx ⊢
   exact reverse_cauchy_schwarz_symmetrized a b x y hx
 

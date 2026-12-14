@@ -49,8 +49,17 @@ We prove the marked inequality by induction on the alphabet size.
   argument. In [SingleLetter](DirectFlaggedSchur/SingleLetter.lean)
   we prove `oneBound_of_skew` for the marked counts on every skew
   diagram. With one available letter, a filling exists precisely when
-  the remaining cells occupy distinct columns. In the case of one
-  doubled column, let $p$ and $q$ be its upper and lower cells.
+  the remaining cells occupy distinct columns. We count vertically
+  adjacent pairs. Each deletion lowers the column excess by at most
+  one, so three or more pairs give the zero matrix.
+  With zero or two pairs we use the same
+  [column argument](DirectFlaggedSchur/OneBlocks.lean) in
+  `oneBound_of_columns`. With zero pairs we keep all indices.
+  With two pairs we keep only corners in columns of height at least
+  two, since each column must retain one cell. In both cases we start
+  with the all-ones matrix on the retained indices. In each column
+  we subtract the all-ones block on corners with no legal domino.
+  For one pair, let $p$ and $q$ be its upper and lower cells.
   Delete $q$. In the resulting horizontal strip, $p$ starts a unique
   inner domino or is alone in its row by
   [`strip_domino`](DirectFlaggedSchur/StripLetter.lean). Restoring the
@@ -58,8 +67,10 @@ We prove the marked inequality by induction on the alphabet size.
   case $p,q$ form an outer domino. In
   [`oneBound_of_pair`](DirectFlaggedSchur/DoubleLetter.lean) we apply
   `paired_seconds` at both ends to obtain $M_{pp}+M_{qq}=2$.
-  In [TwoExcess](DirectFlaggedSchur/TwoExcess.lean) both deletions must
-  leave every occupied column nonempty.
+  In [TwoExcess](DirectFlaggedSchur/TwoExcess.lean) we reuse the
+  one-pair corner lemma after exchanging which end of a column
+  we delete. This proves that when both ends are corners, their
+  mixed entry equals each diagonal entry.
   In [MarkedSingle](DirectFlaggedSchur/MarkedSingle.lean) we identify
   the one-letter counts with the general weighted matrix and prove
   `markedBound_single`, the base case of `WeightedMarkedTheorem`.
