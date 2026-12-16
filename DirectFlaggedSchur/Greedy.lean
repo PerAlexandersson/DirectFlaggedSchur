@@ -8,7 +8,7 @@ module
 public import DirectFlaggedSchur.SplitColumns
 import DirectFlaggedSchur.StripObstruction
 
-/-! # The two cases for an extra letter
+/-! # Column counts at a tight set of letters
 
 At a tight set of letters, every short column is full. Every tall column
 contains the whole set. We count the letters on the tall columns in any placement.
@@ -52,25 +52,19 @@ theorem greedy_room {γ : Fin (n + 1) → ℕ}
     simpa only [Tight, Finsupp.coe_equivFunOnFinite_symm] using he
   exact htight.no_extra hw h
 
-/-- If another copy of a letter will not fit, we can choose a single height
-threshold for all placements. The tall columns contain exactly the truncated
-multiplicities, and each of them contains the requested letter. -/
-theorem greedy_counts (h : Fits (height D) (Finsupp.equivFunOnFinite.symm γ))
-    (hf : ¬ Fits (height D) (Finsupp.equivFunOnFinite.symm γ + Finsupp.single z 1)) :
-    ∃ Z : Finset (Fin n), Tight D γ Z ∧ z ∈ Z ∧
-      ∀ X : Fin w → Finset (Fin n), (∀ j, (X j).card ≤ height D j) →
-        columnContent X = Finsupp.equivFunOnFinite.symm γ →
-        (∀ j, height D j ≤ Z.card → (X j).card = height D j) ∧
-        (∀ j ∈ tallCols D Z.card, z ∈ X j) ∧
-        ∀ i, ((tallCols D Z.card).filter fun j ↦ i ∈ X j).card =
-          min (γ i) (tallCols D Z.card).card := by
-  obtain ⟨Z, he, _, hZ⟩ := shortest_vacancy _ _ h
-  have ht : Tight D γ Z := by simpa only [Tight, Finsupp.coe_equivFunOnFinite_symm] using he
-  refine ⟨Z, ht, hZ z hf, fun X hX hu ↦ ?_⟩
+/-- The same threshold works for every placement. Short columns are full,
+and the tall columns carry every letter of the tight set, including `z`. -/
+theorem Tight.placement_counts {Z : Finset (Fin n)} (ht : Tight D γ Z) (hz : z ∈ Z)
+    (X : Fin w → Finset (Fin n)) (hX : ∀ j, (X j).card ≤ height D j)
+    (hu : columnContent X = Finsupp.equivFunOnFinite.symm γ) :
+    (∀ j, height D j ≤ Z.card → (X j).card = height D j) ∧
+    (∀ j ∈ tallCols D Z.card, z ∈ X j) ∧
+    ∀ i, ((tallCols D Z.card).filter fun j ↦ i ∈ X j).card =
+      min (γ i) (tallCols D Z.card).card := by
   have hc (i) : columnContent X i = γ i := by rw [hu, Finsupp.coe_equivFunOnFinite_symm]
   obtain ⟨_, hs, hl⟩ := tight_content X _ γ Z hX (fun i ↦ (hc i).ge) ht
   have hall (j) (hj : j ∈ tallCols D Z.card) := hl j (le_of_lt (mem_filter.mp hj).2)
-  refine ⟨fun j hj ↦ (hs j hj).1, fun j hj ↦ hall j hj (hZ z hf), fun i ↦ ?_⟩
+  refine ⟨fun j hj ↦ (hs j hj).1, fun j hj ↦ hall j hj hz, fun i ↦ ?_⟩
   have hcount : (univ.filter fun j ↦ i ∈ X j).card = γ i := by
     rw [← hc i, columnContent_apply, ← sum_filter, card_eq_sum_ones]
   by_cases hi : i ∈ Z
@@ -86,5 +80,21 @@ theorem greedy_counts (h : Fits (height D) (Finsupp.equivFunOnFinite.symm γ))
       Subset.antisymm (filter_subset_filter _ (subset_univ _))
         (fun j hj ↦ mem_filter.mpr ⟨hsub hj, (mem_filter.mp hj).2⟩)
     rw [eq, hcount, min_eq_left (hcount.ge.trans (card_le_card hsub))]
+
+/-- If another copy of a letter will not fit, we can choose a single height
+threshold for all placements. The tall columns contain exactly the truncated
+multiplicities, and each of them contains the requested letter. -/
+theorem greedy_counts (h : Fits (height D) (Finsupp.equivFunOnFinite.symm γ))
+    (hf : ¬ Fits (height D) (Finsupp.equivFunOnFinite.symm γ + Finsupp.single z 1)) :
+    ∃ Z : Finset (Fin n), Tight D γ Z ∧ z ∈ Z ∧
+      ∀ X : Fin w → Finset (Fin n), (∀ j, (X j).card ≤ height D j) →
+        columnContent X = Finsupp.equivFunOnFinite.symm γ →
+        (∀ j, height D j ≤ Z.card → (X j).card = height D j) ∧
+        (∀ j ∈ tallCols D Z.card, z ∈ X j) ∧
+        ∀ i, ((tallCols D Z.card).filter fun j ↦ i ∈ X j).card =
+          min (γ i) (tallCols D Z.card).card := by
+  obtain ⟨Z, he, _, hZ⟩ := shortest_vacancy _ _ h
+  have ht : Tight D γ Z := by simpa only [Tight, Finsupp.coe_equivFunOnFinite_symm] using he
+  exact ⟨Z, ht, hZ z hf, ht.placement_counts (hZ z hf)⟩
 
 end FlaggedSkewSchur

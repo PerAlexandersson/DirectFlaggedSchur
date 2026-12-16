@@ -33,17 +33,16 @@ We prove the marked inequality by induction on the alphabet size.
   room in any column that can have a vacancy. The letters common to all
   such columns form a tight set. If all columns are full, we use the
   whole alphabet.
-* [StripObstruction](DirectFlaggedSchur/StripObstruction.lean) treats an
-  obstruction to moving the last-letter strip. If taking a cell from
-  a tallest unselected column prevents the earlier letters from fitting,
-  we obtain a tight set containing the last letter and a short column.
-* In [Greedy](DirectFlaggedSchur/Greedy.lean) we prove both assertions
-  for an extra copy of the largest letter. If it fits, `greedy_room`
-  keeps the existing copies fixed and makes room in a tallest unselected
-  column. Otherwise, `greedy_counts` gives one threshold for every
-  placement. The short columns are full. The $k$ tall columns contain
-  $\min(\gamma_i,k)$ copies of each letter $i$, including $k$ copies
-  of the largest letter.
+* In [StripObstruction](DirectFlaggedSchur/StripObstruction.lean)
+  we keep the last letter fixed and try to leave a vacancy in a tallest
+  unselected column. If this fails, we obtain a tight set of letters
+  containing the last letter. A set is tight if its letters together
+  occupy as many cells as the column heights allow.
+* In [Greedy](DirectFlaggedSchur/Greedy.lean) we count the letters in
+  every placement. For a tight set $Z$, call a column tall if its
+  height exceeds $|Z|$. Every short column is full and uses only letters
+  in $Z$. Every tall column contains all of $Z$. Thus the $k$ tall
+  columns together contain $\min(\gamma_i,k)$ copies of each letter $i$.
 * [OneLetterBounds](DirectFlaggedSchur/OneLetterBounds.lean) proves the
   matrix inequalities for the three nonzero cases of the one-letter
   argument. In [SingleLetter](DirectFlaggedSchur/SingleLetter.lean)
@@ -84,6 +83,15 @@ We prove the marked inequality by induction on the alphabet size.
   The earlier content fixes the prefix size up to the number of earlier
   letter requests and inner marks. This gives three consecutive ranks,
   including repeated marks in either orientation.
+* Suppose the cut consists of one chain with endpoint masses $l,r>0$.
+  The two local tests give $lA\le x^2$ and $rD\le y^2$, where $A,D$
+  are the endpoint values and $x,y$ are the two middle values.
+  We multiply by $r^2$ and $l^2$, respectively, and add $2lrxy$
+  to both sides of the sum. This gives
+  $lr(lD+2xy+Ar)\le(ly+xr)^2$. We prove this special case in
+  [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean)
+  as `single_chain_square`. When chains share edges we need a common
+  choice of coordinates for all the local tests.
 * In [VertexLabels](DirectFlaggedSchur/VertexLabels.lean) only label
   differences appear, so one label can serve as the extra coordinate
   $z$. In the homogeneous system we may change signs so that $z\ge 0$.
@@ -96,9 +104,12 @@ We prove the marked inequality by induction on the alphabet size.
 * In [CutLabels](DirectFlaggedSchur/CutLabels.lean) one equation at
   each vertex makes the corresponding local form nonpositive. Summing
   the weighted equations gives $C+zW=0$ by `cut_balance`.
-* [SwitchExcess](DirectFlaggedSchur/SwitchExcess.lean) closes each chain
-  into the walk $t,n,s,n^*,t$. The four products of incident coordinates
-  sum to $z^2+(z-a-b^*)^2$. A domino visits the same middle vertex twice.
+* In [SwitchExcess](DirectFlaggedSchur/SwitchExcess.lean) we follow a
+  chain up and the switched chain down. Let $a,b,c,d$ be the coordinates
+  at the tails of the four arrows. They sum to $2z$, and reversing an
+  arrow replaces its coordinate $a$ by $z-a$. Thus the four products
+  at the vertices sum to $2z^2-(a+c)(b+d)=z^2+(a+c-z)^2$ by `switch_cycle`.
+  For a domino we visit the same middle vertex twice.
 * In [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean)
   `cut_remainder` keeps the square from every walk. Dropping these
   nonnegative terms gives $Q+2zC+z^2W\le 0$ at $z=-C/W$ by
@@ -129,26 +140,32 @@ proves positivity of the bottom masses. At the top, the remaining cells
 form a horizontal strip and the one-letter mass is one.
 
 In [TopConnected](DirectFlaggedSchur/TopConnected.lean) we order columns
-by decreasing height and break ties from right to left. We exchange
-the first omitted and last selected columns through a common middle
-prefix. Either the upper two ranks are connected or a tight set of
-letters saturates a nonempty short column. This includes the case of
-zero copies of the final letter. In particular, `top_connected_of_extra`
-gives connectivity whenever one more copy of the final letter fits.
+by decreasing height and break ties from right to left. We try to exchange
+the first omitted column with the last selected one whenever the
+omitted column comes first. Each exchange passes through a common
+middle vertex. If every such move succeeds, every strip leads to the
+same strip. Otherwise we obtain a tight set containing the last letter.
 
-In [GreedyCut](DirectFlaggedSchur/GreedyCut.lean) we reduce both cases
-to a connected cut. If an extra copy fits, we use the strip moves above.
-Otherwise, [SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean) factors
-out the weighted filling count of the short columns. We check the row
+In [GreedyCut](DirectFlaggedSchur/GreedyCut.lean) we apply the cut bound
+directly when the upper two ranks are connected. Every bottom vertex
+has a middle neighbor, so the entire graph is then connected. For a
+disconnected graph, `counts_of_not_cutConnected` in
+[CutSquare](DirectFlaggedSchur/CutSquare.lean) gives the common height
+threshold and the multiplicities on the tall columns.
+
+If the upper two ranks are disconnected, we factor out the weighted
+count on the short columns in [SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean).
+We check the row
 inequalities between the two kinds of columns and prove that any extra
-newly exposed corner contributes zero. Closing the gaps between tall
-columns preserves the whole matrix, including repeated corners, by
-[ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean).
+newly exposed corner contributes zero. We close the gaps between tall
+columns in increasing order and keep all row numbers. By
+[ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean) this preserves
+every marked matrix entry, including repeated corners.
 
-After compression the diagram has width $k$ and the largest letter has
-multiplicity $k$. Each top strip must therefore use every column. Its
-columns determine the strip, so there is at most one top vertex. Thus
-the same connectivity test holds even if we removed no columns.
+The remaining diagram has width $k$ and the largest letter has
+multiplicity $k$. Each top strip must use every column. Its columns
+determine the strip, so there is at most one top vertex. We can now
+apply the same cut bound.
 
 ## Completing the induction
 

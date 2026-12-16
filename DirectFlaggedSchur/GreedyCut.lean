@@ -7,12 +7,11 @@ module
 
 public import DirectFlaggedSchur.CutSquare
 public import DirectFlaggedSchur.SplitMatrix
-import DirectFlaggedSchur.CutSupport
 
 /-! # Reduction to a connected cut at the same alphabet size
 
-If an extra copy of the largest letter does not fit, we factor out the
-short columns. Every remaining column must then carry the largest letter.
+If the upper ranks are disconnected, a blocked strip move lets us factor out
+the short columns. Every remaining column must carry the largest letter.
 This forces the top strip and lets us use the same cut in both cases.
 -/
 
@@ -41,16 +40,9 @@ theorem markedBound_of_greedy (hD : Skew D) (hq : Admissible D (n + 1) q)
       Skew B → Admissible B (n + 1) p → (∑ i, δ i) + 2 = B.card →
       TopConnected B δ → MarkedBound B p δ) :
     MarkedBound D q γ := by
-  classical
-  by_cases hf : Fits (height D) (Finsupp.equivFunOnFinite.symm γ + Finsupp.single (Fin.last n) 1)
-  · exact cut D q γ hD hq hγ (top_connected_of_extra hD hγ hf)
-  by_cases hz : markedMatrix D q γ = 0
-  · intro x y hx
-    simp [hz] at hx
-  obtain ⟨i, j, hij⟩ : ∃ i j, markedMatrix D q γ i j ≠ 0 := by
-    by_contra! h
-    exact hz (Matrix.ext h)
-  obtain ⟨Z, ht, hl, _⟩ := greedy_counts (fits_of_marked_ne_zero hq hij) hf
+  by_cases hc : TopConnected D γ
+  · exact cut D q γ hD hq hγ hc
+  obtain ⟨Z, ht, hl, _⟩ := tight_of_not_topConnected hD hγ hc
   apply markedBound_of_tall hD hγ hq ht
   intro B hB _ p hp hδ
   apply cut B p _ hB hp hδ

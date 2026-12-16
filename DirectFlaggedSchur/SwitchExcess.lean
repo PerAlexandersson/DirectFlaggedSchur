@@ -6,6 +6,7 @@ Authors: Per Alexandersson
 module
 
 public import DirectFlaggedSchur.VertexLabels
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-! # The unnormalized switch excess -/
@@ -18,13 +19,22 @@ open Finset
 
 variable {S M T : Type} [Fintype S] [Fintype M] [Fintype T]
 
+/-- Follow the four arrows around a switched chain. The coordinate at the
+head of each arrow is `z` minus the coordinate at its tail. -/
+theorem switch_cycle (a b c d z : ℝ) (h : a + b + c + d = 2 * z) :
+    a * (z - d) + b * (z - a) + c * (z - b) + d * (z - c) =
+      z ^ 2 + (a + c - z) ^ 2 := by
+  calc
+    _ = 2 * z ^ 2 - (a + c) * (b + d) := by linarith only [congrArg (z * ·) h]
+    _ = _ := by rw [show b + d = 2 * z - (a + c) by linarith only [h]]; ring
+
 /-- The four products come from the successive visits to the endpoints and
 middle vertices. When the switch fixes a chain, both middle visits coincide. -/
 theorem switch_walk (a b c d z : ℝ) (h : a - b = c - d) :
     a * c + (z - a) * (z - b) + b * d + (z - c) * (z - d) =
       z * z + (z - a - d) ^ 2 := by
-  rw [show a = c - d + b from (sub_eq_iff_eq_add).mp h]
-  ring
+  have hw := switch_cycle a (z - b) d (z - c) z (by linarith only [h])
+  linarith only [hw]
 
 /-- The switch gives an exact identity even for signed weights.
 Only the two middle vertices of each switched chain need to agree on a − b. -/

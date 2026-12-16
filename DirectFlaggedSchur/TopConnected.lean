@@ -21,6 +21,12 @@ open Finset
 
 variable {m w n : ℕ} {D S : Finset (Cell m w)} {γ : Fin (n + 1) → ℕ}
 
+/-- Connectivity through shared middle vertices, expressed by constant functions. -/
+@[expose] def TopConnected (D : Finset (Cell m w)) (γ : Fin (n + 1) → ℕ) : Prop :=
+  ∀ h : ↥(cutRank D γ 2) → ℝ,
+    (∀ s : ↥(cutRank D γ 1), ∀ t u : ↥(cutRank D γ 2),
+      s.val ⊆ t.val → s.val ⊆ u.val → h t = h u) → ∀ t u, h t = h u
+
 /-- A saturated set of letters with at least one nonempty short column. -/
 @[expose] def TightSplit (D : Finset (Cell m w)) {k : ℕ} (β : Fin k → ℕ) : Prop :=
   ∃ W : Finset (Fin k), (∑ z ∈ W, β z) = ∑ j, min W.card (height D j) ∧
@@ -81,6 +87,15 @@ private theorem connected_unblocked (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.c
   intro t i j hi hj hji hmax hmin
   obtain ⟨u, hu, s, ht, hsu⟩ := exchange_unblocked hD hγ hnt t i j hi hj hji hmax hmin
   exact ⟨u, hu, he s t u ht hsu⟩
+
+/-- A blocked strip move forces a tight set containing the last letter
+and a nonempty column shorter than the size of that set. -/
+theorem tight_of_not_topConnected (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
+    (hc : ¬ TopConnected D γ) :
+    ∃ Z : Finset (Fin (n + 1)), Tight D γ Z ∧ Fin.last n ∈ Z ∧
+      ∃ i, 0 < height D i ∧ height D i < Z.card := by
+  by_contra hn
+  exact hc (connected_unblocked hD hγ fun Z hz ht i hp hi ↦ hn ⟨Z, ht, hz, i, hp, hi⟩)
 
 /-- Exchange the omitted column of highest priority with the selected column
 of lowest priority. Failure to realize the middle vertex forces a tight split. -/

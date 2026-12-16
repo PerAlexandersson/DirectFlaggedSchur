@@ -133,6 +133,27 @@ theorem extended_square {Q C W : ℝ} (hw : 0 < W)
   rw [le_div_iff₀ hw]
   linarith only [mul_nonpos_of_nonneg_of_nonpos hw.le hz, sq_nonneg (C + z * W)]
 
+private theorem endpoint_square {l x A : ℝ} (hl : 0 < l)
+    (h : LocalBlock (fun _ _ : Unit ↦ 1) (fun _ ↦ 1) (fun _ ↦ l) (fun _ ↦ l)
+      (fun _ ↦ x) (fun _ ↦ Equiv.refl _) A) :
+    l * A ≤ x ^ 2 := by
+  let s := -x / l
+  have hs : x + l * s = 0 := by simp [s, mul_div_cancel₀ _ hl.ne']
+  have ht := h (fun _ ↦ s) (by simp [hs])
+  simp only [Fintype.sum_unique, one_mul] at ht
+  linarith only [mul_nonpos_of_nonneg_of_nonpos hl.le ht, sq_nonneg (x + l * s)]
+
+/-- On one chain the two endpoint tests suffice. The chain has mass `l * r`,
+and its two edges contribute `l * y` and `x * r`. -/
+theorem single_chain_square {l r x y A D : ℝ} (hl : 0 < l) (hr : 0 < r)
+    (hA : LocalBlock (fun _ _ : Unit ↦ 1) (fun _ ↦ 1) (fun _ ↦ l) (fun _ ↦ l)
+      (fun _ ↦ x) (fun _ ↦ Equiv.refl _) A)
+    (hD : LocalBlock (fun _ _ : Unit ↦ 1) (fun _ ↦ 1) (fun _ ↦ r) (fun _ ↦ r)
+      (fun _ ↦ y) (fun _ ↦ Equiv.refl _) D) :
+    l * r * (l * D + 2 * x * y + A * r) ≤ (l * y + x * r) ^ 2 := by
+  linarith only [mul_le_mul_of_nonneg_left (endpoint_square hl hA) (sq_nonneg r),
+    mul_le_mul_of_nonneg_left (endpoint_square hr hD) (sq_nonneg l)]
+
 /-- The restricted square estimate with arbitrary positive endpoint masses.
 The hypotheses on `A` and `D` are the orthogonal tests on the local quadratic forms. -/
 theorem restricted_square [Nonempty T]
