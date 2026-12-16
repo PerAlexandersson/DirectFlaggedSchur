@@ -22,36 +22,21 @@ variable {m w n : ℕ} {D S : Finset (Cell m w)}
 theorem strip_height (hs : S ⊆ D) (ht : Strip (D \ S)) :
     height S = fun j ↦ height D j - if j ∈ (D \ S).image Prod.snd then 1 else 0 := by
   funext j
-  let F := D.filter (fun y ↦ y.2 = j)
-  let G := S.filter (fun y ↦ y.2 = j)
-  have hGF : G ⊆ F := filter_subset_filter _ hs
-  have he : F \ G = (D \ S).filter (fun y ↦ y.2 = j) := by
-    ext y
-    simp only [F, G, mem_sdiff, mem_filter]
-    constructor
-    · rintro ⟨⟨hyD, hyj⟩, hny⟩
-      exact ⟨⟨hyD, fun hyS ↦ hny ⟨hyS, hyj⟩⟩, hyj⟩
-    · rintro ⟨⟨hyD, hny⟩, hyj⟩
-      exact ⟨⟨hyD, hyj⟩, fun h ↦ hny h.1⟩
-  have hd : height D j - height S j = ((D \ S).filter (fun y ↦ y.2 = j)).card := by
-    change F.card - G.card = _
-    rw [← card_sdiff_of_subset hGF, he]
-  have hc : ((D \ S).filter (fun y ↦ y.2 = j)).card =
-      if j ∈ (D \ S).image Prod.snd then 1 else 0 := by
-    by_cases hj : j ∈ (D \ S).image Prod.snd
-    · obtain ⟨x, hx, hxj⟩ := mem_image.mp hj
-      have hEq : (D \ S).filter (fun y ↦ y.2 = j) = {x} := by
-        ext y
-        rw [mem_filter, mem_singleton]
-        exact ⟨fun ⟨hy, hyj⟩ ↦ ht y hy x hx (hyj.trans hxj.symm),
-          fun h ↦ h.symm ▸ ⟨hx, hxj⟩⟩
-      rw [ite_eq_left hj, hEq, card_singleton]
-    · rw [ite_eq_right hj, card_eq_zero]
-      apply eq_empty_iff_forall_notMem.mpr
-      intro y hy
-      exact hj (mem_image.mpr ⟨y, (mem_filter.mp hy).1, (mem_filter.mp hy).2⟩)
-  change height S j = height D j - (if j ∈ (D \ S).image Prod.snd then 1 else 0)
-  rw [← hc, ← hd, Nat.sub_sub_self (height_mono hs j)]
+  let C := (D \ S).filter fun x ↦ x.2 = j
+  have hc : C.card ≤ 1 := card_le_one.mpr fun x hx y hy ↦
+    ht x (mem_filter.mp hx).1 y (mem_filter.mp hy).1
+      ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm)
+  have hn : j ∈ (D \ S).image Prod.snd ↔ 0 < C.card := by
+    simp [C, card_pos, Finset.Nonempty]
+  have he : C.card + height S j = height D j := by
+    have h : C = D.filter (·.2 = j) \ S.filter (·.2 = j) := by
+      ext x
+      simp only [C, mem_filter, mem_sdiff]
+      tauto
+    rw [h]
+    exact card_sdiff_add_card_eq_card (filter_subset_filter _ hs)
+  simp only [hn]
+  split <;> lia
 
 private theorem height_pos_of_cell {x : Cell m w} (hx : x ∈ D) : 0 < height D x.2 :=
   card_pos.mpr ⟨x, mem_filter.mpr ⟨hx, rfl⟩⟩
@@ -60,16 +45,9 @@ private theorem height_pos_of_cell {x : Cell m w} (hx : x ∈ D) : 0 < height D 
 theorem strip_erase {x : Cell m w} (hs : S ⊆ D) (ht : Strip (D \ S)) (hx : x ∈ S)
     (hi : x.2 ∉ (D \ S).image Prod.snd) : Strip (D \ S.erase x) := by
   rw [sdiff_erase (hs hx)]
-  intro a ha b hb hab
-  rcases mem_insert.mp ha with ha' | ha'
-  · subst a
-    rcases mem_insert.mp hb with hb' | hb'
-    · exact hb'.symm
-    · exact (hi (mem_image.mpr ⟨b, hb', hab.symm⟩)).elim
-  · rcases mem_insert.mp hb with hb' | hb'
-    · subst b
-      exact (hi (mem_image.mpr ⟨a, ha', hab⟩)).elim
-    · exact ht a ha' b hb' hab
+  change Set.InjOn Prod.snd (↑(insert x (D \ S)) : Set (Cell m w))
+  rw [coe_insert, Set.injOn_insert (by simp [hx])]
+  exact ⟨fun _ ha _ hb ↦ ht _ ha _ hb, by simpa using hi⟩
 
 /-- If removing a cell of highest priority outside the strip prevents a placement,
 there is a tight set containing the last letter and larger than that column's height. -/

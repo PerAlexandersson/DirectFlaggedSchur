@@ -26,35 +26,26 @@ theorem initial_strip {V J : Type} [Finite J] [DecidableEq J]
     ∃ r, h v = h r ∧ ∀ j ∈ T r, ∀ i ∉ T r, P i ≤ P j := by
   classical
   let _ : Fintype J := Fintype.ofFinite J
-  suffices ∀ N : ℕ, (∀ a ∉ T v, P a < N) →
-      ∃ r, h v = h r ∧ ∀ j ∈ T r, ∀ i ∉ T r, P i ≤ P j from
-    this (univ.sup P + 1) fun a _ ↦ Nat.lt_succ_of_le (le_sup (f := P) (mem_univ a))
-  intro N
-  induction N generalizing v with
-  | zero =>
-    exact fun bound ↦ ⟨v, rfl, fun _ _ i hi ↦ ((Nat.not_lt_zero _) (bound i hi)).elim⟩
-  | succ N ih =>
-    intro bound
-    by_cases done : ∀ j ∈ T v, ∀ i ∉ T v, P i ≤ P j
-    · exact ⟨v, rfl, done⟩
-    push Not at done
-    obtain ⟨j, hj, i, hi, hlt⟩ := done
-    obtain ⟨a, ha, hA⟩ := (univ.filter fun k ↦ k ∉ T v).exists_max_image P
-      ⟨i, mem_filter.mpr ⟨mem_univ _, hi⟩⟩
-    obtain ⟨b, hb, hB⟩ := (T v).exists_min_image P ⟨j, hj⟩
-    have hmax (k : J) (hk : k ∉ T v) := hA k (mem_filter.mpr ⟨mem_univ _, hk⟩)
-    have hba := (hB j hj).trans_lt (hlt.trans_le (hmax i hi))
-    have ha' := (mem_filter.mp ha).2
-    obtain ⟨u, hu, he⟩ := hm v a b ha' hb hba hmax hB
-    have nextBound (k : J) (hk : k ∉ T u) : P k < N := by
-      refine lt_of_lt_of_le ?_ (Nat.le_of_lt_succ (bound a ha'))
-      rw [hu, mem_insert, mem_erase] at hk
-      by_cases hkb : k = b
-      · exact hkb.symm ▸ hba
-      exact lt_of_le_of_ne (hmax k fun h ↦ hk (.inr ⟨hkb, h⟩))
-        (fun h ↦ hk (.inl (hinj h)))
-    obtain ⟨r, hr, hinit⟩ := ih u nextBound
-    exact ⟨r, he.trans hr, hinit⟩
+  -- Among strips with the same value, cover the longest initial segment.
+  have ex : ∃ N : ℕ, ∃ r, h v = h r ∧ ∀ a ∉ T r, P a < N :=
+    ⟨univ.sup P + 1, v, rfl, fun a _ ↦ Nat.lt_succ_of_le (le_sup (f := P) (mem_univ a))⟩
+  obtain ⟨r, hr, bound⟩ := Nat.find_spec ex
+  refine ⟨r, hr, ?_⟩
+  by_contra! hgap
+  obtain ⟨j, hj, i, hi, hlt⟩ := hgap
+  obtain ⟨a, ha, hA⟩ := (univ.filter fun k ↦ k ∉ T r).exists_max_image P
+    ⟨i, mem_filter.mpr ⟨mem_univ _, hi⟩⟩
+  obtain ⟨b, hb, hB⟩ := (T r).exists_min_image P ⟨j, hj⟩
+  have hmax (k : J) (hk : k ∉ T r) := hA k (mem_filter.mpr ⟨mem_univ _, hk⟩)
+  have hba := (hB j hj).trans_lt (hlt.trans_le (hmax i hi))
+  have ha' := (mem_filter.mp ha).2
+  obtain ⟨u, hu, he⟩ := hm r a b ha' hb hba hmax hB
+  refine Nat.find_min ex (bound a ha') ⟨u, hr.trans he, fun k hk ↦ ?_⟩
+  rw [hu, mem_insert, mem_erase] at hk
+  by_cases hkb : k = b
+  · exact hkb.symm ▸ hba
+  exact lt_of_le_of_ne (hmax k fun h ↦ hk (.inr ⟨hkb, h⟩))
+    (fun h ↦ hk (.inl (hinj h)))
 
 /-- If every improving exchange of the largest omitted and smallest selected
 columns can preserve a function's value, that function is constant. -/
@@ -70,16 +61,12 @@ theorem constant_of_exchange {V J : Type} [Finite V] [Finite J] [DecidableEq J]
   obtain ⟨s, hws, hs⟩ := initial_strip P hinj T h hm w
   have hcard : (T r).card = (T s).card := (hd r).trans (hd s).symm
   have he : T r = T s := by
-    refine eq_of_subset_of_card_le ?_ hcard.ge
-    intro a ha
-    by_contra hna
-    have hns : ¬ T s ⊆ T r := by
-      intro hsub
-      exact hna (by rwa [eq_of_subset_of_card_le hsub hcard.le])
-    obtain ⟨b, hb⟩ := sdiff_nonempty.mpr hns
-    obtain ⟨hbS, hbR⟩ := mem_sdiff.mp hb
-    have hab := hinj (le_antisymm (hs b hbS a hna) (hr a ha b hbR))
-    exact hna (hab.symm ▸ hbS)
+    by_cases hsub : T s ⊆ T r
+    · exact (eq_of_subset_of_card_le hsub hcard.le).symm
+    obtain ⟨b, hb, hb'⟩ := Finset.not_subset.mp hsub
+    refine eq_of_subset_of_card_le (fun a ha ↦ ?_) hcard.ge
+    by_contra ha'
+    exact ha' ((hinj (le_antisymm (hs b hb a ha') (hr a ha b hb'))).symm ▸ hb)
   exact hvr.trans ((congrArg h (hT he)).trans hws.symm)
 
 end FlaggedSkewSchur

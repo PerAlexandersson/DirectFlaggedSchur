@@ -148,14 +148,18 @@ proves positivity of the bottom masses. At the top, the remaining cells
 form a horizontal strip and the one-letter mass is one.
 
 In [TopConnected](DirectFlaggedSchur/TopConnected.lean) we order columns
-by decreasing height and break ties from right to left. We try to exchange
-the first omitted column with the last selected one whenever the
-omitted column comes first. Each exchange passes through a common
-middle vertex. Each move extends the initial segment covered by the strip.
-In [StripMaximum](DirectFlaggedSchur/StripMaximum.lean), `initial_strip`
-proves termination by induction on a bound for the highest omitted priority.
-If every move succeeds, all strips reach the same initial segment.
-Otherwise we obtain a tight set containing the last letter.
+by decreasing height and break ties from right to left. To prove
+connectivity, we take a function on top vertices that agrees on pairs
+with a common middle neighbor. For each value of this function we
+choose a strip covering the longest initial segment of the order
+(see `initial_strip` in [StripMaximum](DirectFlaggedSchur/StripMaximum.lean)).
+
+Suppose this strip skips a column before its last one. We try to exchange
+the first omitted column with the last selected one. The two strips
+would share a middle neighbor and hence have the same value. Since the
+new strip would cover a longer initial segment, the exchange must fail.
+This gives a tight set containing the last letter. If no exchange fails,
+each value occurs on the same initial strip, so the function is constant.
 
 In [GreedyCut](DirectFlaggedSchur/GreedyCut.lean) we apply the cut bound
 directly when the upper two ranks are connected. Every bottom vertex
@@ -170,12 +174,19 @@ By [ShortBoundary](DirectFlaggedSchur/ShortBoundary.lean), removing
 the short columns creates no new corners. In `markedMatrix_delete` we
 keep every letter and exactly the corner indices in tall columns.
 The common factor is positive if the original matrix is nonzero.
-We check the row inequalities between the two kinds of columns and
-account separately for the second cell of a repeated mark.
-We close the gaps between tall
-columns in increasing order and keep all row numbers. By
-[ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean) this preserves
-every marked matrix entry, including repeated corners.
+We check the row inequalities where a short column meets a tall one.
+
+For a repeated mark we apply the corner argument twice. Let $Z$ be the
+tight set. After both marked cells are removed, the column of the second
+cell must still contain every letter of $Z$ in any contributing filling.
+Just before we remove that cell, its column therefore has more than
+$|Z|$ cells. It is still tall, so `newlyExposed_of_tall_letters` shows
+that the second cell is also a corner when we restore the short columns.
+
+We close the gaps between tall columns in increasing order and keep all
+row numbers. In [ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean)
+we show that this preserves every marked matrix entry, including repeated
+corners.
 
 The remaining diagram has width $k$ and the largest letter has
 multiplicity $k$. Each top strip must use every column. Its columns

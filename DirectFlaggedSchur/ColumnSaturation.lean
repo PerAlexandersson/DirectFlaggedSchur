@@ -34,17 +34,22 @@ private theorem same_column_injective (hT : Semistandard T) (x y : S)
   · exact h
   · exact (((hT y x).2 hc.symm h).ne he.symm).elim
 
+private theorem card_column (S : Finset (Cell m w)) (j : Fin w) :
+    (univ.filter fun x : S ↦ x.val.2 = j).card = height S j := by
+  change (S.attach.filter fun x ↦ x.val.2 = j).card = _
+  rw [filter_attach (fun x : Cell m w ↦ x.2 = j) S, card_map, card_attach]
+  rfl
+
+/-- A column containing all the letters of `Z` has at least `Z.card` cells. -/
+theorem HasLetters.le_height {J : Finset (Fin w)} {Z : Finset (Fin n)}
+    (h : HasLetters J Z T) {j : Fin w} (hj : j ∈ J) : Z.card ≤ height S j := by
+  have hs : Z ⊆ columnLetters T j := fun z hz ↦ mem_columnLetters.mpr (h j hj z hz)
+  exact (card_le_card hs).trans (card_image_le.trans_eq (card_column S j))
+
 private theorem card_columnLetters (hT : Semistandard T) (j : Fin w) :
     (columnLetters T j).card = height S j := by
   rw [columnLetters, card_image_of_injOn]
-  · change (univ.filter fun x : S ↦ x.val.2 = j).card =
-      (S.filter fun x ↦ x.2 = j).card
-    refine card_bij (fun x _ ↦ x.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
-    · intro x hx
-      exact mem_filter.mpr ⟨x.property, (mem_filter.mp hx).2⟩
-    · intro x hx
-      obtain ⟨hxS, hxj⟩ := mem_filter.mp hx
-      exact ⟨⟨x, hxS⟩, mem_filter.mpr ⟨mem_univ _, hxj⟩, rfl⟩
+  · exact card_column S j
   · intro x hx y hy he
     exact same_column_injective hT x y
       ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm) he

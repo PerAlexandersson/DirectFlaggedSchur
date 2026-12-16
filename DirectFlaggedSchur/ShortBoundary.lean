@@ -7,6 +7,7 @@ module
 
 public import DirectFlaggedSchur.ShortComparison
 public import DirectFlaggedSchur.SplitCounts
+import DirectFlaggedSchur.Collision
 
 /-! # Newly exposed corners after retaining the tall columns -/
 
@@ -66,6 +67,10 @@ private theorem mem_newlyExposed_iff {S : Finset (Cell m w)} (p : Corner S)
   classical
   exact mem_filter
 
+private theorem Extreme.restrict {S : Finset (Cell m w)} {b : Bool} {x : Cell m w}
+    (hx : Extreme D b x) (hs : S ⊆ D) (hm : x ∈ S) : Extreme S b x :=
+  ⟨hm, fun z hz ↦ hx.2 z (hs hz)⟩
+
 /-- A newly exposed cell in a tall column remains newly exposed after
 restricting to tall columns. -/
 theorem newlyExposed_tallCorner_of_mem (Z : Finset (Fin n)) (p : Corner D)
@@ -74,22 +79,44 @@ theorem newlyExposed_tallCorner_of_mem (Z : Finset (Fin n)) (p : Corner D)
   obtain ⟨hyD, hyE, hyN⟩ := (mem_newlyExposed_iff p y).mp hy
   have hyB : y ∈ (tall D Z.card).erase p.val.2 := mem_erase.mpr ⟨(mem_erase.mp hyD).1, hyTall⟩
   apply (mem_newlyExposed_iff (tallCorner Z p hp) y).mpr
-  change y ∈ (tall D Z.card).erase p.val.2 ∧
-    Extreme ((tall D Z.card).erase p.val.2) p.val.1 y ∧ ¬ Extreme (tall D Z.card) p.val.1 y
-  refine ⟨hyB, ⟨hyB, ?_⟩, ?_⟩
-  · intro z hz hzy
-    obtain ⟨hzp, hzTall⟩ := mem_erase.mp hz
-    exact hyE.2 z (mem_erase.mpr ⟨hzp, (mem_tall.mp hzTall).1⟩) hzy
-  · intro he
-    apply hyN
-    refine ⟨(mem_erase.mp hyD).2, ?_⟩
-    intro z hz hzy
-    by_cases hzp : z = p.val.2
-    · exact he.2 z (hzp.symm ▸ hp) hzy
-    · exact hyE.2 z (mem_erase.mpr ⟨hzp, hz⟩) hzy
+  refine ⟨hyB, hyE.restrict (erase_subset_erase _ (filter_subset _ _)) hyB, fun he ↦ ?_⟩
+  apply hyN
+  refine ⟨mem_of_mem_erase hyD, fun z hz hzy ↦ ?_⟩
+  by_cases hzp : z = p.val.2
+  · exact he.2 z (hzp.symm ▸ hp) hzy
+  · exact hyE.2 z (mem_erase.mpr ⟨hzp, hz⟩) hzy
 
-/-- If the short letters come from the tight set and every tall column still
-contains those letters, the newly exposed tall corner also occurs in the full diagram. -/
+/-- After marking the first corner, the column containing the second cell
+still has that cell and one cell for each tight letter. It is therefore
+tall enough to apply the ordinary corner lemma again. -/
+theorem newlyExposed_of_tall_letters (hD : Skew D) (Z : Finset (Fin n)) (p : Corner D)
+    (hp : p.val.2 ∈ tall D Z.card) {y : Cell m w}
+    (hy : y ∈ newlyExposed (tallCorner Z p hp))
+    {T : ↥(((tall D Z.card).erase p.val.2).erase y) → Fin n}
+    (hT : HasLetters (tallCols D Z.card) Z T) :
+    y ∈ newlyExposed p := by
+  obtain ⟨hyB, hyE, hyN⟩ := (mem_newlyExposed_iff (tallCorner Z p hp) y).mp hy
+  have sub : (tall D Z.card).erase p.val.2 ⊆ D.erase p.val.2 :=
+    erase_subset_erase _ (filter_subset _ _)
+  have hyD := sub hyB
+  have hyTall := mem_of_mem_erase hyB
+  have room : Z.card < height (D.erase p.val.2) y.2 := by
+    have h := hT.le_height (mem_filter.mp hyTall).2
+    refine lt_of_le_of_lt (h.trans (height_mono (erase_subset_erase y sub) y.2)) ?_
+    unfold height
+    rw [filter_erase]
+    exact card_erase_lt_of_mem (mem_filter.mpr ⟨hyD, rfl⟩)
+  have hs : tall (D.erase p.val.2) Z.card ⊆ (tall D Z.card).erase p.val.2 := by
+    intro z hz
+    obtain ⟨he, ht⟩ := mem_tall.mp hz
+    obtain ⟨hne, hm⟩ := mem_erase.mp he
+    exact mem_erase.mpr ⟨hne, mem_tall.mpr ⟨hm,
+      ht.trans_le (height_mono (erase_subset _ _) _)⟩⟩
+  have h := hyE.restrict hs (mem_tall.mpr ⟨hyD, room⟩)
+  exact (mem_newlyExposed_iff p y).mpr ⟨hyD, h.of_tall (hD.erase_extreme p.property),
+    fun he ↦ hyN (he.restrict (filter_subset _ _) hyTall)⟩
+
+/-- The second corner lifts independently of the short filling. -/
 theorem mem_newlyExposed_of_tallCorner (hD : Skew D) (Z : Finset (Fin n)) (p : Corner D)
     (hp : p.val.2 ∈ tall D Z.card) {y : Cell m w}
     (hy : y ∈ newlyExposed (tallCorner Z p hp))
@@ -97,43 +124,8 @@ theorem mem_newlyExposed_of_tallCorner (hD : Skew D) (Z : Finset (Fin n)) (p : C
     {T : ↥(((tall D Z.card).erase p.val.2).erase y) → Fin n}
     (hT : HasLetters (tallCols D Z.card) Z T) :
     y ∈ newlyExposed p := by
-  let B := (tall D Z.card).erase p.val.2
-  let A := B.erase y
-  have hA : A ⊆ tall D Z.card := (erase_subset y B).trans (erase_subset p.val.2 _)
-  have hy' : y ∈ B ∧ Extreme B p.val.1 y ∧ ¬ Extreme (tall D Z.card) p.val.1 y :=
-    (mem_newlyExposed_iff (tallCorner Z p hp) y).mp hy
-  obtain ⟨hyB, hyE, hyN⟩ := hy'
-  have hyTall : y ∈ tall D Z.card := mem_of_mem_erase hyB
-  have hyD : y ∈ D.erase p.val.2 :=
-    mem_erase.mpr ⟨(mem_erase.mp hyB).1, (mem_tall.mp hyTall).1⟩
-  apply (mem_newlyExposed_iff p y).mpr
-  refine ⟨hyD, ⟨hyD, ?_⟩, ?_⟩
-  · have hnot (a : A) (ha : if p.val.1 then a.val ≤ y else y ≤ a.val) : False := by
-      obtain ⟨hne, haB⟩ := mem_erase.mp a.property
-      exact hne (hyE.2 a.val haB ha)
-    intro z hz hzy
-    obtain ⟨hzp, hzD⟩ := mem_erase.mp hz
-    by_cases hzTall : z ∈ tall D Z.card
-    · exact hyE.2 z (mem_erase.mpr ⟨hzp, hzTall⟩) hzy
-    have hzShort : z ∈ short D Z.card :=
-      mem_short.mpr ⟨hzD, le_of_not_gt fun h ↦ hzTall (mem_tall.mpr ⟨hzD, h⟩)⟩
-    let b : ↥(short D Z.card) := ⟨z, hzShort⟩
-    by_cases hi : p.val.1
-    · rw [ite_eq_left hi] at hzy
-      obtain ⟨a, hac, har, _⟩ := tall_above_of_le hD Z hA hU hUZ hT
-        (y := b) hyTall hzy
-      have ha : if p.val.1 then a.val ≤ y else y ≤ a.val := by
-        rw [ite_eq_left hi]
-        exact ⟨har, hac.le⟩
-      exact (hnot a ha).elim
-    · rw [ite_eq_right hi] at hzy
-      obtain ⟨a, hac, har, _⟩ := tall_below_of_le hD Z hA hU hUZ hT
-        (y := b) hyTall hzy
-      have ha : if p.val.1 then a.val ≤ y else y ≤ a.val := by
-        rw [ite_eq_right hi]
-        exact ⟨har, hac.ge⟩
-      exact (hnot a ha).elim
-  · intro he
-    exact hyN ⟨hyTall, fun z hz ↦ he.2 z (mem_tall.mp hz).1⟩
+  have _ := hU
+  have _ := hUZ
+  exact newlyExposed_of_tall_letters hD Z p hp hy hT
 
 end FlaggedSkewSchur

@@ -46,28 +46,29 @@ theorem cutConnected_of_top [Nonempty T] (B : S → M → ℝ) (E : M → T → 
   have ht (t : T) : p (inr (inr t)) ↔ p (inr (inr t₀)) := by
     have hh := hc (fun j ↦ if p (inr (inr j)) then 1 else 0)
       (fun i j k hj hk ↦ by simp only [← h₂ i j hj, ← h₂ i k hk]) t t₀
-    by_cases a : p (inr (inr t)) <;> by_cases b : p (inr (inr t₀)) <;> simp [a, b] at hh ⊢
+    simpa using congrArg (· = 1) hh
   have hm (i : M) : p (inl i) ↔ p (inr (inr t₀)) := by
-    have hex : ∃ t, 0 < E i t := by
-      by_contra! h
-      have hz (t : T) := le_antisymm (h t) (hE i t)
-      have := hRp i
-      rw [← hR i] at this
-      simp [hz] at this
-    obtain ⟨t, h⟩ := hex
+    obtain ⟨t, _, ht'⟩ := exists_ne_zero_of_sum_ne_zero ((hR i).trans_ne (hRp i).ne')
+    have h := (hE i t).lt_of_ne (left_ne_zero_of_mul ht').symm
     exact (h₂ i t h).trans (ht t)
   have he (v : M ⊕ S ⊕ T) : p v ↔ p (inr (inr t₀)) := by
     rcases v with i | s | t
     · exact hm i
-    · have hex : ∃ i, 0 < B s i := by
-        by_contra! h
-        have hz (i : M) := le_antisymm (h i) (hB s i)
-        have := hdown s
-        simp [hz] at this
-      obtain ⟨i, h⟩ := hex
+    · obtain ⟨i, _, hi⟩ := exists_ne_zero_of_sum_ne_zero (hdown s).ne'
+      have h := (hB s i).lt_of_ne (left_ne_zero_of_mul hi).symm
       exact (h₁ s i h).trans (hm i)
     · exact ht t
   exact fun u v hu ↦ (he v).mpr ((he u).mp hu)
+
+-- Sum the contribution of each middle vertex over its incident edges.
+private theorem endpoint_total (E : M → T → ℝ) (r : T → ℝ) (R f : M → ℝ)
+    (hR : ∀ i, ∑ t, E i t * r t = R i) :
+    ∑ t, r t * ∑ i, E i t * f i = ∑ i, R i * f i := by
+  simp only [mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← hR, sum_mul]
+  exact sum_congr rfl fun t _ ↦ by ring
 
 private theorem endpoint_slope (r : ℝ) (hr : 0 < r) (E L f a : M → ℝ)
     (h : ∑ i, L i * (E i * r) * a i = -(r * ∑ i, E i * f i)) :
@@ -143,19 +144,7 @@ theorem cut_labels_at (hL : ∀ i, ∑ s, B s i * l s = L i)
       ∀ i, R i * (f i + L i * z - ∑ s, B s i * l s * (v s - x i)) +
         L i * (g i + R i * z - ∑ t, E i t * r t * (y t - x i)) = 0 := by
   apply cut_labels_of_sum B E l r L R hB hE hl hr hLp hRp hc f g z
-  have bottom : ∑ s, l s * ∑ i, B s i * g i = ∑ i, L i * g i := by
-    simp only [mul_sum]
-    rw [sum_comm]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← hL, sum_mul]
-    exact sum_congr rfl fun s _ ↦ by ring
-  have top : ∑ t, r t * ∑ i, E i t * f i = ∑ i, R i * f i := by
-    simp only [mul_sum]
-    rw [sum_comm]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← hR, sum_mul]
-    exact sum_congr rfl fun t _ ↦ by ring
-  rw [bottom, top]
+  rw [endpoint_total (fun i s ↦ B s i) l L g hL, endpoint_total E r R f hR]
   simp only [sum_add_distrib, ← mul_sum] at hz ⊢
   linarith only [hz]
 
