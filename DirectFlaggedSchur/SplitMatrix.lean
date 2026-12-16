@@ -62,6 +62,67 @@ theorem split_allowed (hD : Skew D) (ht : Tight D γ Z) (hq : Admissible D n q)
     · rw [mul_zero]
     · rw [split_erase_two hD ht hl hi hj, mul_left_comm]
 
+/-- Every tight letter fills each surviving column once. The same set is
+therefore tight for the reduced content, including when there are no columns. -/
+theorem tight_tallContent (D : Finset (Cell m w)) (γ : Fin n → ℕ) (Z : Finset (Fin n)) :
+    Tight (tall D Z.card) (tallContent D γ Z) Z := by
+  have he (j : Fin w) : height (tall D Z.card) j =
+      if j ∈ tallCols D Z.card then height D j else 0 := by
+    by_cases hj : j ∈ tallCols D Z.card
+    · rw [ite_eq_left hj]
+      apply congrArg Finset.card
+      ext x
+      simp only [tall, mem_filter]
+      exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2.symm ▸ hj⟩, h.2⟩⟩
+    · rw [ite_eq_right hj]
+      apply card_eq_zero.mpr
+      refine eq_empty_iff_forall_notMem.mpr fun x hx ↦ ?_
+      obtain ⟨hx, hcol⟩ := mem_filter.mp hx
+      exact hj (hcol ▸ (mem_filter.mp hx).2)
+  unfold Tight
+  rw [sum_congr rfl (show ∀ z ∈ Z, tallContent D γ Z z = (tallCols D Z.card).card from
+    fun _ hz ↦ ite_eq_left hz), sum_const, smul_eq_mul, mul_comm, ← smul_eq_mul,
+    ← sum_const, tallCols, sum_filter]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [he, mem_tallCols]
+  split
+  · rename_i h
+    exact (min_eq_left h.le).symm
+  · simp
+
+/-- View each letter or surviving corner as an index of the original matrix. -/
+@[expose] def restoreRequest (hD : Skew D) (Z : Finset (Fin n)) :
+    Request (tall D Z.card) n → Request D n
+  | .inl a => .inl a
+  | .inr p => .inr ((tallCornerEquiv hD Z).symm p).val
+
+/-- Deleting precisely the short corner rows and columns leaves the reduced
+matrix times the short filling count. All letter indices are retained. -/
+theorem markedMatrix_delete (hD : Skew D) (ht : Tight D γ Z) (hq : Admissible D n q)
+    (hl : ∀ z ∈ Z, (tallCols D Z.card).card ≤ γ z)
+    (i j : Request (tall D Z.card) n) :
+    markedMatrix D q γ (restoreRequest hD Z i) (restoreRequest hD Z j) =
+      fillingSum (short D Z.card) q (shortContent D γ Z) *
+        markedMatrix (tall D Z.card) q (tallContent D γ Z) i j := by
+  have lift (a : Request (tall D Z.card) n) (ha : AllowedRequest Z a) :
+      AllowedRequest Z (restoreRequest hD Z a) := by
+    cases a with
+    | inl => exact ha
+    | inr p => exact p.property.1
+  have back (a : Request (tall D Z.card) n) (ha : AllowedRequest Z (restoreRequest hD Z a)) :
+      tallRequest Z (restoreRequest hD Z a) ha = a := by cases a <;> rfl
+  by_cases ok : AllowedRequest Z (restoreRequest hD Z i) ∧ AllowedRequest Z (restoreRequest hD Z j)
+  · have eq := split_allowed hD ht hq hl _ _ ok.1 ok.2
+    rw [back, back] at eq
+    exact eq
+  have left : markedMatrix D q γ (restoreRequest hD Z i) (restoreRequest hD Z j) = 0 :=
+    Classical.byContradiction fun h ↦ ok (marked_support ht hq h).2
+  have right : markedMatrix (tall D Z.card) q (tallContent D γ Z) i j = 0 := by
+    by_contra h
+    have hs := (marked_support (tight_tallContent D γ Z) (hq.mono (filter_subset _ _)) h).2
+    exact ok ⟨lift i hs.1, lift j hs.2⟩
+  rw [left, right, mul_zero]
+
 open Classical in
 /-- Ordinary requests in the tight set and requests in short columns give
 zero rows. All other entries use the same scalar short filling count. -/
@@ -76,7 +137,9 @@ theorem markedMatrix_split (hD : Skew D) (ht : Tight D γ Z) (hq : Admissible D 
   by_cases hi : AllowedRequest Z i
   · by_cases hj : AllowedRequest Z j
     · simp only [f, dite_eq_left hi, dite_eq_left hj, Option.elim_some]
-      exact split_allowed hD ht hq hl i j hi hj
+      have back (a : Request D n) (ha : AllowedRequest Z a) :
+          restoreRequest hD Z (tallRequest Z a ha) = a := by cases a <;> rfl
+      rw [← markedMatrix_delete hD ht hq hl, back, back]
     · have he : markedMatrix D q γ i j = 0 := by
         by_contra hn
         exact hj (marked_support ht hq hn).2.2
@@ -85,6 +148,15 @@ theorem markedMatrix_split (hD : Skew D) (ht : Tight D γ Z) (hq : Admissible D 
       by_contra hn
       exact hi (marked_support ht hq hn).2.1
     simp [f, hi, he]
+
+/-- The factor from the deleted columns is positive whenever the original
+matrix has a nonzero entry. -/
+theorem short_factor_pos (hD : Skew D) (ht : Tight D γ Z) (hq : Admissible D n q)
+    {i j : Request D n} (hij : markedMatrix D q γ i j ≠ 0) :
+    0 < fillingSum (short D Z.card) q (shortContent D γ Z) := by
+  have hl := (marked_support ht hq hij).1
+  refine lt_of_le_of_ne (fillingSum_nonneg (hq.mono (filter_subset _ _)) _) fun hz ↦ hij ?_
+  rw [markedMatrix_split hD ht hq hl, ← hz, zero_mul]
 
 /-- Close the gaps between the tall columns. The resulting diagram has
 exactly one column index for each tall column, even if no short column was removed. -/
@@ -113,7 +185,7 @@ theorem markedBound_of_tall (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)
     exact hq.mono (filter_subset _ _)
   let f (i : Request D n) := if h : AllowedRequest Z i then some (tallRequest Z i h) else none
   exact reverse_cauchy_schwarz_of_partial_pullback _ _ f _
-    (fillingSum_nonneg (hq.mono (filter_subset _ _)) _) (markedMatrix_split hD ht hq hl) hb
+    (short_factor_pos hD ht hq hij).le (markedMatrix_split hD ht hq hl) hb
 
 /-- At a tight split, induction on the number of cells suffices. -/
 theorem markedBound_of_tight (hD : Skew D) (hγ : (∑ i, γ i) + 2 = D.card)

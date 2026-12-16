@@ -28,12 +28,20 @@ theorem switch_cycle (a b c d z : ℝ) (h : a + b + c + d = 2 * z) :
     _ = 2 * z ^ 2 - (a + c) * (b + d) := by linarith only [congrArg (z * ·) h]
     _ = _ := by rw [show b + d = 2 * z - (a + c) by linarith only [h]]; ring
 
+/-- The two columns of the table give the endpoint products. Complementing
+the two rows gives the middle products. The diagonal sums need not agree yet. -/
+theorem switch_table (a b c d z : ℝ) :
+    a * c + b * d + (z - a) * (z - b) + (z - c) * (z - d) =
+      z ^ 2 + (a + d - z) * (b + c - z) := by
+  ring
+
 /-- The four products come from the successive visits to the endpoints and
 middle vertices. When the switch fixes a chain, both middle visits coincide. -/
 theorem switch_walk (a b c d z : ℝ) (h : a - b = c - d) :
     a * c + (z - a) * (z - b) + b * d + (z - c) * (z - d) =
       z * z + (z - a - d) ^ 2 := by
-  have hw := switch_cycle a (z - b) d (z - c) z (by linarith only [h])
+  have hw := switch_table a b c d z
+  rw [show b + c = a + d by linarith only [h]] at hw
   linarith only [hw]
 
 /-- The switch gives an exact identity even for signed weights.

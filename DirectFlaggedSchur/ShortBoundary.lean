@@ -19,12 +19,46 @@ open Finset
 variable {m w n : ℕ} {D : Finset (Cell m w)}
 
 /-- A corner whose column is tall remains a corner on the tall diagram. -/
-def tallCorner (Z : Finset (Fin n)) (p : Corner D) (hp : p.val.2 ∈ tall D Z.card) :
+@[expose] def tallCorner (Z : Finset (Fin n)) (p : Corner D) (hp : p.val.2 ∈ tall D Z.card) :
     Corner (tall D Z.card) :=
   ⟨p.val, hp, fun z hz ↦ p.property.2 z (mem_tall.mp hz).1⟩
 
 @[simp] theorem tallCorner_val (Z : Finset (Fin n)) (p : Corner D)
     (hp : p.val.2 ∈ tall D Z.card) : (tallCorner Z p hp).val = p.val := by rfl
+
+/-- Removing the short columns creates no new corners. If y is on the
+inner side of x, its column contains a copy of every row in the column
+of x. The same argument applies on the outer side. -/
+theorem Extreme.of_tall (hD : Skew D) {d : ℕ} {b : Bool} {x : Cell m w}
+    (hx : Extreme (tall D d) b x) : Extreme D b x := by
+  obtain ⟨hxD, ht⟩ := mem_tall.mp hx.1
+  refine ⟨hxD, fun y hy hxy ↦ hx.2 y (mem_tall.mpr ⟨hy, ht.trans_le ?_⟩) hxy⟩
+  unfold height
+  apply card_le_card_of_injOn (fun z : Cell m w ↦ (z.1, y.2))
+  · intro z hz
+    obtain ⟨hzD, hzc⟩ := mem_filter.mp hz
+    have hzT := mem_tall.mpr ⟨hzD, hzc.symm ▸ ht⟩
+    refine mem_filter.mpr ⟨?_, rfl⟩
+    cases b
+    · change x ≤ y at hxy
+      have hr : z.1 ≤ x.1 := le_of_not_gt fun h ↦ h.ne
+        (congrArg Prod.fst (hx.2 z hzT (show x ≤ z from ⟨h.le, hzc.ge⟩))).symm
+      exact hD z hzD y hy _ ⟨le_rfl, hzc.trans_le hxy.2⟩ ⟨hr.trans hxy.1, le_rfl⟩
+    · change y ≤ x at hxy
+      have hr : x.1 ≤ z.1 := le_of_not_gt fun h ↦ h.ne
+        (congrArg Prod.fst (hx.2 z hzT (show z ≤ x from ⟨h.le, hzc.le⟩)))
+      exact hD y hy z hzD _ ⟨hxy.1.trans hr, le_rfl⟩ ⟨le_rfl, hxy.2.trans_eq hzc.symm⟩
+  · intro a ha b hb hab
+    exact Prod.ext (Prod.mk.inj hab).1 ((mem_filter.mp ha).2.trans (mem_filter.mp hb).2.symm)
+
+/-- Precisely the corner indices in the retained columns survive, with their
+original inner or outer designation. -/
+@[expose] def tallCornerEquiv (hD : Skew D) (Z : Finset (Fin n)) :
+    {p : Corner D // p.val.2 ∈ tall D Z.card} ≃ Corner (tall D Z.card) where
+  toFun p := tallCorner Z p.val p.property
+  invFun p := ⟨⟨p.val, p.property.of_tall hD⟩, p.property.1⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
 private theorem mem_newlyExposed_iff {S : Finset (Cell m w)} (p : Corner S)
     (y : Cell m w) : y ∈ newlyExposed p ↔ y ∈ S.erase p.val.2 ∧

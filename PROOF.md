@@ -92,26 +92,34 @@ We prove the marked inequality by induction on the alphabet size.
   [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean)
   as `single_chain_square`. When chains share edges we need a common
   choice of coordinates for all the local tests.
-* In [VertexLabels](DirectFlaggedSchur/VertexLabels.lean) only label
-  differences appear, so one label can serve as the extra coordinate
-  $z$. In the homogeneous system we may change signs so that $z\ge 0$.
-  A largest label then propagates to every neighbor. All labels agree
-  by connectivity, and the equation at the chosen vertex forces $z=0$.
-  The square system therefore has a solution for every right-hand side.
-  For symmetric weights [Poisson](DirectFlaggedSchur/Poisson.lean)
-  gives a second proof for loads of sum zero. Testing a linear relation
-  on the label changes against its own coefficients gives a sum of squares.
-* In [CutLabels](DirectFlaggedSchur/CutLabels.lean) one equation at
-  each vertex makes the corresponding local form nonpositive. Summing
-  the weighted equations gives $C+zW=0$ by `cut_balance`.
-* In [SwitchExcess](DirectFlaggedSchur/SwitchExcess.lean) we follow a
-  chain up and the switched chain down. Let $a,b,c,d$ be the coordinates
-  at the tails of the four arrows. They sum to $2z$, and reversing an
-  arrow replaces its coordinate $a$ by $z-a$. Thus the four products
-  at the vertices sum to $2z^2-(a+c)(b+d)=z^2+(a+c-z)^2$ by `switch_cycle`.
-  For a domino we visit the same middle vertex twice.
+* In [SwitchExcess](DirectFlaggedSchur/SwitchExcess.lean) let $a,b$
+  be the two endpoint coordinates of a chain and $c,d$ those of the
+  switched chain, in the same order. The middle coordinates are their
+  complements with respect to $z$. In `switch_table` we add the four products
+
+  $$
+  ac+bd+(z-a)(z-b)+(z-c)(z-d)=z^2+(a+d-z)(b+c-z).
+  $$
+
+  The diagonal sums agree, so the last product is a square. For a domino
+  the two chains coincide and we count both middle products.
+* In `cut_expansion` we sum to obtain the global quadratic $Q+2zC+z^2W$ plus squares independent
+  of $z$. Here $W$ is the total weight of the chains. At $z=-C/W$ the
+  local slopes sum to zero. We choose vertex labels to make each slope zero.
+* In [Poisson](DirectFlaggedSchur/Poisson.lean) we raise one label by one.
+  Each neighbor loses the weight of the joining edge and the chosen vertex
+  gains their sum. Consider a linear combination of slopes unchanged by
+  every such move. At a vertex of largest coefficient, `slope_transfer`
+  forces every neighbor to have that coefficient too. By connectivity
+  all coefficients agree, so the combination vanishes. This proves
+  solvability by linear duality in `balance_slopes`.
+* In [CutLabels](DirectFlaggedSchur/CutLabels.lean) we multiply each
+  endpoint equation by its positive mass. The two ends of each edge
+  then have equal weights. We apply `cut_labels_at` at the prescribed
+  minimum. We absorb $z/2$ into each endpoint label, so that the
+  endpoint coordinates are differences of labels.
 * In [RestrictedSquare](DirectFlaggedSchur/RestrictedSquare.lean)
-  `cut_remainder` keeps the square from every walk. Dropping these
+  `cut_remainder` keeps the square from every chain. Dropping these
   nonnegative terms gives $Q+2zC+z^2W\le 0$ at $z=-C/W$ by
   `vertex_minimum`. Thus $WQ\le C^2$. We use this estimate in
   [CutSquare](DirectFlaggedSchur/CutSquare.lean).
@@ -143,8 +151,11 @@ In [TopConnected](DirectFlaggedSchur/TopConnected.lean) we order columns
 by decreasing height and break ties from right to left. We try to exchange
 the first omitted column with the last selected one whenever the
 omitted column comes first. Each exchange passes through a common
-middle vertex. If every such move succeeds, every strip leads to the
-same strip. Otherwise we obtain a tight set containing the last letter.
+middle vertex. Each move extends the initial segment covered by the strip.
+In [StripMaximum](DirectFlaggedSchur/StripMaximum.lean), `initial_strip`
+proves termination by induction on a bound for the highest omitted priority.
+If every move succeeds, all strips reach the same initial segment.
+Otherwise we obtain a tight set containing the last letter.
 
 In [GreedyCut](DirectFlaggedSchur/GreedyCut.lean) we apply the cut bound
 directly when the upper two ranks are connected. Every bottom vertex
@@ -155,9 +166,13 @@ threshold and the multiplicities on the tall columns.
 
 If the upper two ranks are disconnected, we factor out the weighted
 count on the short columns in [SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean).
-We check the row
-inequalities between the two kinds of columns and prove that any extra
-newly exposed corner contributes zero. We close the gaps between tall
+By [ShortBoundary](DirectFlaggedSchur/ShortBoundary.lean), removing
+the short columns creates no new corners. In `markedMatrix_delete` we
+keep every letter and exactly the corner indices in tall columns.
+The common factor is positive if the original matrix is nonzero.
+We check the row inequalities between the two kinds of columns and
+account separately for the second cell of a repeated mark.
+We close the gaps between tall
 columns in increasing order and keep all row numbers. By
 [ColumnMatrix](DirectFlaggedSchur/ColumnMatrix.lean) this preserves
 every marked matrix entry, including repeated corners.

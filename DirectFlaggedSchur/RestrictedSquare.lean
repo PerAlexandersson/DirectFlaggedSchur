@@ -53,7 +53,42 @@ variable [Nonempty M]
     (A : T → ℝ) (D : S → ℝ) (f g : M → ℝ)
     (hA : ∀ t, LocalBlock B (fun i ↦ E i t) l L f (fun s ↦ τ s t) (A t))
     (hD : ∀ s, LocalBlock (fun t i ↦ E i t) (B s) r R g (τ s) (D s))
-include hl hr hL hR hLp hRp hp hA hD
+include hL hR hp
+
+omit [Nonempty M] in
+/-- The sum of the three ranks of local forms equals the global quadratic
+plus the switch squares. This identity holds before we balance the slopes. -/
+theorem cut_expansion (a : M → T → ℝ) (b : S → M → ℝ) (z : ℝ)
+    (h : ∀ s t i, a i t - b s i = a (τ s t i) t - b s (τ s t i)) :
+    (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
+      2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) +
+      (∑ t, ∑ s, ∑ i, l s * r t * (B s i * E i t) * (z - a i t - b s (τ s t i)) ^ 2) =
+    (∑ t, r t * (A t + 2 * (∑ i, E i t * f i * a i t) +
+      ∑ s, l s * ∑ i, B s i * E i t * (a i t * a (τ s t i) t))) +
+    (∑ s, l s * (D s + 2 * (∑ i, B s i * g i * b s i) +
+      ∑ t, r t * ∑ i, E i t * B s i * (b s i * b s (τ s t i)))) +
+    2 * ∑ i, (f i + L i * z - ∑ s, B s i * l s * b s i) *
+      (g i + R i * z - ∑ t, E i t * r t * a i t) := by
+  let U (i) := ∑ s, B s i * l s * b s i
+  let V (i) := ∑ t, E i t * r t * a i t
+  have mid (i) : (f i + L i * z - U i) * (g i + R i * z - V i) =
+      f i * g i + z * (R i * f i + L i * g i) - f i * V i - g i * U i +
+        (R i * z - V i) * (L i * z - U i) := by ring
+  have hmid := sum_congr (s₁ := univ) rfl (fun i _ ↦ mid i)
+  simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum] at hmid
+  have hex := switch_identity B E l r τ hp a b z h
+  have ha (i) : ∑ t, E i t * r t * (z - a i t) = R i * z - V i := by
+    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hR, V]
+  have hb (i) : ∑ s, B s i * l s * (z - b s i) = L i * z - U i := by
+    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hL, U]
+  have mass (i) : R i * z * (L i * z) = z ^ 2 * (L i * R i) := by ring
+  simp only [ha, hb, ← sum_mul, hL, hR, mass, ← mul_sum] at hex
+  have hf := swap_weighted E r f a
+  have hg := swap_weighted (fun i s ↦ B s i) l g (fun i s ↦ b s i)
+  simp only [mul_add, sum_add_distrib, mul_comm (E _ _) (B _ _)]
+  linarith only [hf, hg, hmid, hex]
+
+include hl hr hLp hRp hA hD
 
 omit [Nonempty M] in
 /-- For any solution of the local equations we can keep all the switch squares.
@@ -67,47 +102,32 @@ theorem cut_remainder (a : M → T → ℝ) (b : S → M → ℝ) (z : ℝ)
     (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
       2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) +
       (∑ t, ∑ s, ∑ i, l s * r t * (B s i * E i t) * (z - a i t - b s (τ s t i)) ^ 2) ≤ 0 := by
-  let U (i) := ∑ s, B s i * l s * b s i
-  let V (i) := ∑ t, E i t * r t * a i t
-  have htop := sum_le_sum (s := univ) fun t _ ↦ mul_le_mul_of_nonneg_left
-    (hA t (fun i ↦ a i t) (hy t)) (hr t).le
-  have hbot := sum_le_sum (s := univ) fun s _ ↦ mul_le_mul_of_nonneg_left
-    (hD s (b s) (hv s)) (hl s).le
-  have hfg := swap_weighted E r f a
-  have hgb := swap_weighted (fun i s ↦ B s i) l g (fun i s ↦ b s i)
-  simp only [mul_add, sum_add_distrib, mul_zero, sum_const_zero, hfg] at htop
-  simp only [mul_add, sum_add_distrib, mul_zero, sum_const_zero, hgb] at hbot
-  simp only [mul_comm (E _ _) (B _ _)] at hbot
-  have hi (i) : f i * g i + z * (R i * f i + L i * g i) ≤
-      f i * V i + g i * U i - (R i * z - V i) * (L i * z - U i) := by
-    have h : (f i + L i * z - U i) * (g i + R i * z - V i) ≤ 0 :=
-      middle_nonpos (hLp i) (hRp i) (hx i)
-    linarith only [h]
-  have hmid := sum_le_sum (s := univ) fun i _ ↦ hi i
-  simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum] at hmid
-  have hex := switch_identity B E l r τ hp a b z h
-  have ha (i) : ∑ t, E i t * r t * (z - a i t) = R i * z - V i := by
-    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hR, V]
-  have hb (i) : ∑ s, B s i * l s * (z - b s i) = L i * z - U i := by
-    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hL, U]
-  have mass (i) : R i * z * (L i * z) = z ^ 2 * (L i * R i) := by ring
-  simp only [ha, hb, ← sum_mul, hL, hR, mass, ← mul_sum] at hex
-  rw [sum_add_distrib]
-  linarith only [htop, hbot, hmid, hex]
+  rw [cut_expansion B E l r L R τ hL hR hp A D f g a b z h]
+  refine add_nonpos (add_nonpos ?_ ?_) (mul_nonpos_of_nonneg_of_nonpos zero_le_two ?_)
+  · exact sum_nonpos fun t _ ↦ mul_nonpos_of_nonneg_of_nonpos (hr t).le
+      (hA t (fun i ↦ a i t) (hy t))
+  · exact sum_nonpos fun s _ ↦ mul_nonpos_of_nonneg_of_nonpos (hl s).le (hD s (b s) (hv s))
+  · exact sum_nonpos fun i _ ↦ middle_nonpos (hLp i) (hRp i) (hx i)
 
 include hB hE hc
 
 /-- The extended form is nonpositive on the hyperplane C + zW = 0.
-The same vertex labels give both the equation and the inequality. -/
+Fix the minimizing coordinate first, then balance the local slopes. -/
 theorem vertex_minimum :
     ∃ z : ℝ, (∑ i, (R i * f i + L i * g i)) + z * (∑ i, L i * R i) = 0 ∧
       (∑ t, r t * A t) + 2 * (∑ i, f i * g i) + (∑ s, l s * D s) +
       2 * z * (∑ i, (R i * f i + L i * g i)) + z ^ 2 * (∑ i, L i * R i) ≤ 0 := by
-  obtain ⟨x, y, v, z, hy, hv, hx⟩ :=
-    cut_labels B E l r L R hB hE hl hr hLp hRp hc f g
+  let z := -(∑ i, (R i * f i + L i * g i)) / ∑ i, L i * R i
+  have hw : 0 < ∑ i, L i * R i :=
+    sum_pos (fun i _ ↦ mul_pos (hLp i) (hRp i)) univ_nonempty
+  have hz : (∑ i, (R i * f i + L i * g i)) + z * (∑ i, L i * R i) = 0 := by
+    unfold z
+    rw [div_mul_cancel₀ _ hw.ne', add_neg_cancel]
+  obtain ⟨x, y, v, hy, hv, hx⟩ :=
+    cut_labels_at B E l r L R hB hE hl hr hLp hRp hc f g hL hR z hz
   let a (i t) := y t - x i
   let b (s i) := v s - x i
-  refine ⟨z, cut_balance (a := a) (b := b) hL hR hy hv hx, ?_⟩
+  refine ⟨z, hz, ?_⟩
   have bound := cut_remainder B E l r L R τ hl hr hL hR hLp hRp hp A D f g hA hD a b z
     (by intros; unfold a b; ring) hy hv hx
   refine le_trans (le_add_of_nonneg_right ?_) bound
