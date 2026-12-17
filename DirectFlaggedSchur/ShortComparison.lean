@@ -6,7 +6,7 @@ Authors: Per Alexandersson
 module
 
 public import DirectFlaggedSchur.SplitColumns
-import Mathlib.Tactic.Choose
+import DirectFlaggedSchur.ColumnSaturation
 
 /-! # Comparing letters across a short and a tall column -/
 
@@ -27,40 +27,33 @@ private theorem tall_letter_outside_strict_rows (Z : Finset (Fin n))
     (hletter : ∀ b : ↥(short D Z.card), b.val.2 = j → P b.val.1 → W (U b)) :
     ∃ z : A, z.val.2 = x.2 ∧ ¬ (P z.val.1 ∧ z.val.1 ≠ x.1) ∧ W (T z) := by
   classical
+  -- The short column gives one distinct letter for each row in R.
+  -- These letters cannot all occur in the tall column on R minus one row.
   let R := D.filter fun a ↦ a.2 = x.2 ∧ P a.1
-  have hxR : x ∈ R := mem_filter.mpr ⟨(mem_filter.mp hx).1, rfl, hPx⟩
   let b (a : R) : ↥(short D Z.card) :=
     ⟨(a.val.1, j), hmap a.val (mem_filter.mp a.property).1
       (mem_filter.mp a.property).2.1 (mem_filter.mp a.property).2.2⟩
-  have hex (a : R) : ∃ z : A, z.val.2 = x.2 ∧ T z = U (b a) :=
-    hT x.2 (mem_filter.mp hx).2 (U (b a)) (hUZ (b a))
-  choose g hgcol hgletter using hex
-  have hgW (a : R) : W (T (g a)) := by
-    rw [hgletter a]
-    exact hletter (b a) rfl (mem_filter.mp a.property).2.2
-  by_contra hn
-  have hgR (a : R) : (g a).val ∈ R.erase x := by
-    have hrow : P (g a).val.1 ∧ (g a).val.1 ≠ x.1 := by
-      by_contra hr
-      exact hn ⟨g a, hgcol a, hr, hgW a⟩
-    have hne : (g a).val ≠ x := fun he ↦ hrow.2 (congrArg Prod.fst he)
-    exact mem_erase.mpr
-      ⟨hne, mem_filter.mpr ⟨(mem_filter.mp (hA (g a).property)).1, hgcol a, hrow.1⟩⟩
-  let f (a : R) : ↥(R.erase x) := ⟨(g a).val, hgR a⟩
-  have hf : Function.Injective f := by
+  have hb : Function.Injective (U ∘ b) := by
     intro a a' he
-    have hg : g a = g a' := Subtype.ext (congrArg (fun c : ↥(R.erase x) ↦ c.val) he)
-    have hUeq : U (b a) = U (b a') :=
-      (hgletter a).symm.trans ((congrArg T hg).trans (hgletter a'))
-    refine Subtype.ext (Prod.ext ?_ ((mem_filter.mp a.property).2.1.trans
-      (mem_filter.mp a'.property).2.1.symm))
-    rcases lt_trichotomy a.val.1 a'.val.1 with hlt | heq | hgt
-    · exact False.elim (((hU (b a) (b a')).2 rfl hlt).ne hUeq)
-    · exact heq
-    · exact False.elim (((hU (b a') (b a)).2 rfl hgt).ne hUeq.symm)
-  have hc := Fintype.card_le_of_injective f hf
-  rw [Fintype.card_coe, Fintype.card_coe] at hc
-  exact (not_lt_of_ge hc) (card_erase_lt_of_mem hxR)
+    have h := hU.strictColumns.eq_of_col (x := b a) (y := b a') rfl he
+    exact Subtype.ext (Prod.ext (congrArg (fun y ↦ y.val.1) h)
+      ((mem_filter.mp a.property).2.1.trans (mem_filter.mp a'.property).2.1.symm))
+  let C := univ.filter fun z : A ↦ z.val ∈ R.erase x
+  have hsmall : (C.image T).card < (univ.image (U ∘ b)).card := by
+    rw [card_image_of_injective _ hb, card_univ, Fintype.card_coe]
+    have hxR : x ∈ R := mem_filter.mpr ⟨(mem_filter.mp hx).1, rfl, hPx⟩
+    refine card_image_le.trans_lt (lt_of_le_of_lt ?_ (card_erase_lt_of_mem hxR))
+    exact card_le_card_of_injOn Subtype.val (fun _ hz ↦ (mem_filter.mp hz).2)
+      Subtype.val_injective.injOn
+  obtain ⟨i, hi, hmiss⟩ := Finset.not_subset.mp (mt card_le_card hsmall.not_ge)
+  obtain ⟨a, _, rfl⟩ := mem_image.mp hi
+  obtain ⟨z, hz, he⟩ := hT x.2 (mem_filter.mp hx).2 _ (hUZ (b a))
+  refine ⟨z, hz, ?_, he.symm ▸ hletter (b a) rfl (mem_filter.mp a.property).2.2⟩
+  rintro ⟨hp, hne⟩
+  apply hmiss
+  have hzR : z.val ∈ R := mem_filter.mpr ⟨(mem_filter.mp (hA z.property)).1, hz, hp⟩
+  exact mem_image.mpr ⟨z, mem_filter.mpr ⟨mem_univ _,
+    mem_erase.mpr ⟨fun h ↦ hne (congrArg Prod.fst h), hzR⟩⟩, he⟩
 
 /-- A short-column cell southeast of a tall cell has a weakly smaller
 tall-column letter at or below the tall cell's row. -/
@@ -75,10 +68,7 @@ theorem tall_below_of_le (hD : Skew D) (Z : Finset (Fin n)) (hA : A ⊆ tall D Z
     mem_filter.mpr ⟨hD a ha y.val hy.1 (a.1, y.val.2)
       ⟨le_rfl, hc.trans_le hxy.2⟩ ⟨hr.trans hxy.1, le_rfl⟩, hy.2⟩
   have hletter (b : ↥(short D Z.card)) (hc : b.val.2 = y.val.2) (hr : b.val.1 ≤ x.1) :
-      U b ≤ U y := by
-    rcases lt_or_eq_of_le (hr.trans hxy.1) with hlt | he
-    · exact ((hU b y).2 hc hlt).le
-    · rw [show b = y from Subtype.ext (Prod.ext he hc)]
+      U b ≤ U y := (hU.strictColumns.col_le_iff hc).mpr (hr.trans hxy.1)
   obtain ⟨z, hz, hr, hW⟩ := tall_letter_outside_strict_rows Z hA hU hUZ hT hx y.val.2
     (fun r ↦ r ≤ x.1) le_rfl (fun a ↦ a ≤ U y) hmap hletter
   refine ⟨z, hz, ?_, hW⟩
@@ -97,10 +87,7 @@ theorem tall_above_of_le (hD : Skew D) (Z : Finset (Fin n)) (hA : A ⊆ tall D Z
     mem_filter.mpr ⟨hD y.val hy.1 a ha (a.1, y.val.2)
       ⟨hyx.1.trans hr, le_rfl⟩ ⟨le_rfl, hyx.2.trans_eq hc.symm⟩, hy.2⟩
   have hletter (b : ↥(short D Z.card)) (hc : b.val.2 = y.val.2) (hr : x.1 ≤ b.val.1) :
-      U y ≤ U b := by
-    rcases lt_or_eq_of_le (hyx.1.trans hr) with hlt | he
-    · exact ((hU y b).2 hc.symm hlt).le
-    · rw [show y = b from Subtype.ext (Prod.ext he hc.symm)]
+      U y ≤ U b := (hU.strictColumns.col_le_iff hc.symm).mpr (hyx.1.trans hr)
   obtain ⟨z, hz, hr, hW⟩ := tall_letter_outside_strict_rows Z hA hU hUZ hT hx y.val.2
     (fun r ↦ x.1 ≤ r) le_rfl (fun a ↦ U y ≤ a) hmap hletter
   refine ⟨z, hz, ?_, hW⟩

@@ -8,7 +8,7 @@ module
 public import DirectFlaggedSchur.SortPair
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.Linarith
+import Mathlib.Algebra.Order.Ring.Unbundled.Basic
 
 /-! # Sorting a row inversion increases the column-weighted sum -/
 
@@ -25,15 +25,7 @@ variable {m w n : ℕ} {D : Finset (Cell m w)}
 
 private theorem total_letters (T : D → Fin n) :
     ∑ x : D, (T x).val = ∑ i, multiplicity T i * i.val := by
-  calc
-    _ = ∑ i : Fin n, ∑ x : D with T x = i, (T x).val :=
-      (sum_fiberwise_of_maps_to (fun x _ ↦ mem_univ (T x)) _).symm
-    _ = _ := by
-      refine sum_congr rfl fun i _ ↦ ?_
-      calc
-        _ = ∑ _x ∈ univ.filter (fun x : D ↦ T x = i), i.val :=
-          sum_congr rfl fun x hx ↦ congrArg Fin.val (mem_filter.mp hx).2
-        _ = _ := by simp [multiplicity]
+  simpa [multiplicity] using (Finset.sum_fiberwise' univ T Fin.val).symm
 
 /-- At fixed content we can subtract the right column number from every
 column weight. Then only the left column contributes to the change. -/
@@ -56,9 +48,7 @@ theorem score_lt_of_inversion (T : D → Fin n) (x y : D) (hr : x.val.1 = y.val.
           · exact min_le_left _ _
           · exact le_rfl
         rw [hi]
-        have h₁ := Fin.lt_def.mp hc
-        dsimp [j]
-        nlinarith
+        exact mul_add_mul_le_mul_add_mul (Fin.lt_def.mp hc).le hu
       by_cases hj : z.val.2 = y.val.2
       · rw [hj, add_comm]
       · simp [U, sortPair, hi, hj]
@@ -67,10 +57,7 @@ theorem score_lt_of_inversion (T : D → Fin n) (x y : D) (hr : x.val.1 = y.val.
       have hu : U x = T y := by
         simp only [U, sortPair, ite_true, dite_eq_left hxy, hy, min_eq_right ht.le]
       rw [hu]
-      have h₁ := Fin.lt_def.mp hc
-      have h₂ := Fin.lt_def.mp ht
-      dsimp [j]
-      nlinarith
+      exact mul_add_mul_lt_mul_add_mul (Fin.lt_def.mp hc) (Fin.lt_def.mp ht)
   rw [sum_add_distrib, sum_add_distrib, ← mul_sum, ← mul_sum, he] at hlt
   exact Nat.lt_of_add_lt_add_right hlt
 

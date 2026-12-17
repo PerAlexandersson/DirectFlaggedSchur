@@ -21,12 +21,6 @@ open Finset
 
 variable {m w n : ℕ} {D A S : Finset (Cell m w)} {γ : Fin n → ℕ} {Z : Finset (Fin n)}
 
-private theorem col_le {T : A → Fin n} (ht : Semistandard T) {x y : A}
-    (hc : x.val.2 = y.val.2) (hr : x.val.1 ≤ y.val.1) : T x ≤ T y := by
-  rcases hr.eq_or_lt with he | h
-  · exact le_of_eq (congrArg T (Subtype.ext (Prod.ext he hc)))
-  · exact ((ht x y).2 hc h).le
-
 private theorem split_valid_iff (hD : Skew D) (ht : Tight D γ Z)
     (hl : ∀ z ∈ Z, (tallCols D Z.card).card ≤ γ z)
     (ha : A ⊆ tall D Z.card) (hd : Disjoint (short D Z.card) A) (he : S = short D Z.card ∪ A)
@@ -55,11 +49,11 @@ private theorem split_valid_iff (hD : Skew D) (ht : Tight D γ Z)
       · intro hc
         obtain ⟨z, he', hz, hv'⟩ := tall_above_of_le hD Z ha hu hU hT (ha y.property)
           (y := x) ⟨hr.le, hc⟩
-        exact hv'.trans (col_le hv he' hz)
+        exact hv'.trans ((hv.strictColumns.col_le_iff he').mpr hz)
       · intro hc
         obtain ⟨z, he', hz, hv'⟩ := tall_below_of_le hD Z ha hu hU hT (ha y.property)
           (y := x) ⟨hr.ge, hc⟩
-        exact (col_le hv he'.symm hz).trans hv'
+        exact ((hv.strictColumns.col_le_iff he'.symm).mpr hz).trans hv'
     · rw [multiplicity_union hd he F]
       exact (congrArg₂ (· + ·) hmu hmv).trans (short_add_tall hl)
 

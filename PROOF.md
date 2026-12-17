@@ -15,7 +15,23 @@ We prove support exchange in [Columns](DirectFlaggedSchur/Columns.lean).
 A tableau gives a set of letters for each column. Conversely, after we
 fill columns independently, sorting each row preserves the strict
 column inequalities. This identifies the support with sums of column
-contents. We first prove exchange within one column.
+contents.
+
+For [one column](DirectFlaggedSchur/ColumnExchange.lean), let $f,g$ be
+strictly increasing fillings satisfying the row flags. Suppose we wish
+to replace a letter $f(r)$ absent from $g$. We may assume $f(r)<g(r)$
+by reversing both orders if necessary. Take the last row $s$ with
+$f(s)<g(s)$. Then $g(s)$ is absent from $f$. Indeed, if $f(t)=g(s)$,
+then $s<t$ and $f(t)=g(s)<g(t)$, contradicting our choice of $s$.
+
+We can therefore take the least letter $j>f(r)$ in $g$ absent from $f$.
+Replace $f(r)$ by $j$ and sort the column. Each changed row $u$ receives
+the successor of $f(u)$ among the old letters together with $j$.
+Why is this successor at most $g(u)$? Apply the same last-row argument
+through row $u$. It gives a letter $g(s)$ with $f(r)<g(s)\le g(u)$
+absent from the first column through row $u$. Either $g(s)$ occurs
+farther down that column or $j\le g(s)$. In both cases the successor
+is at most $g(s)$, so the new entry lies within the flags.
 
 For [a family of columns](DirectFlaggedSchur/FamilyExchange.lean),
 let $X,Y$ have contents $\alpha,\beta$ with $\alpha_i>\beta_i$.
@@ -158,11 +174,20 @@ a tallest column to move to either adjacent rank. Thus if any rank is
 empty, the entire marked matrix vanishes.
 
 In [RealizePlacement](DirectFlaggedSchur/RealizePlacement.lean) we fill
-each column in increasing order and maximize the sum of letter values
-weighted by their column numbers. An inversion in a row would allow us
-to sort the two columns on their shared rows and increase the sum. This
-proves positivity of the bottom masses. At the top, the remaining cells
-form a horizontal strip and the one-letter mass is one.
+each column in increasing order. Among permutations within rows that
+keep the columns strictly increasing, we maximize the sum of the entries
+weighted by their column numbers. If a row has an inversion, we put the
+smaller entry on the left in every row shared by those two columns.
+The minima and maxima both increase strictly down the shared rows.
+In a skew shape the left column can extend only below these rows and
+the right column only above them. Thus decreasing entries on the left
+and increasing them on the right preserves strictness at both ends.
+The weighted sum increases, a contradiction.
+Thus sorting each row preserves strict columns (`StrictColumns.sort_rows`).
+It also preserves row flags, since no entry changes rows.
+
+This construction proves positivity of the bottom masses. At the top,
+the remaining cells form a horizontal strip and the one-letter mass is one.
 
 In [TopConnected](DirectFlaggedSchur/TopConnected.lean) we order columns
 by decreasing height and break ties from right to left. To prove
