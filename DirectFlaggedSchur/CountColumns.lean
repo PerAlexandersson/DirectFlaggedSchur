@@ -35,45 +35,20 @@ theorem columnContent_eq {m n w : ℕ} (lam mu : Fin m → ℕ) (f : Fin w → F
     (hf : ∀ j, StrictMonoOn (f j) (colRows lam mu j : Set (Fin m))) (i : Fin n) :
     columnContent (fun j ↦ (colRows lam mu j).image (f j)) i =
       ∑ r, (rowBag (mu r) (lam r) (fun j ↦ (f j r).val + 1)).count (i.val + 1) := by
-  let g (j : Fin w) (r : Fin m) : ℕ := if r ∈ colRows lam mu j ∧ f j r = i then 1 else 0
+  -- Sum over the cells, changing the order of summation.
   have hcol (j : Fin w) :
-      (if i ∈ (colRows lam mu j).image (f j) then 1 else 0) = ∑ r, g j r := by
-    by_cases hj : i ∈ (colRows lam mu j).image (f j)
-    · obtain ⟨r, hr, hfi⟩ := Finset.mem_image.mp hj
-      rw [ite_eq_left hj, Finset.sum_eq_single r]
-      · simp [g, hr, hfi]
-      · intro s _ hsr
-        by_cases hs : s ∈ colRows lam mu j
-        · have hsne : f j s ≠ i := fun he ↦ hsr ((hf j).injOn hs hr (he.trans hfi.symm))
-          simp [g, hsne]
-        · simp [g, hs]
-      · simp
-    · rw [ite_eq_right hj]
-      symm
-      apply Finset.sum_eq_zero
-      intro r _
-      have hn : ¬ (r ∈ colRows lam mu j ∧ f j r = i) :=
-        fun h ↦ hj (Finset.mem_image.mpr ⟨r, h.1, h.2⟩)
-      simp only [g, ite_eq_right hn]
-  have hrow (r : Fin m) :
-      (∑ j, g j r) = (rowBag (mu r) (lam r) (fun j ↦ (f j r).val + 1)).count (i.val + 1) := by
-    have he (j : Fin w) : i.val + 1 = (f j r).val + 1 ↔ f j r = i := by
-      rw [Nat.add_right_cancel_iff]
-      exact ⟨fun h ↦ Fin.ext h.symm, fun h ↦ congrArg Fin.val h.symm⟩
-    have hfilter :
-        (rowCols (w := w) (mu r) (lam r)).filter (fun j ↦ i.val + 1 = (f j r).val + 1) =
-          Finset.univ.filter (fun j ↦ r ∈ colRows lam mu j ∧ f j r = i) := by
-      ext j
-      simp only [rowCols, colRows, Finset.mem_filter, Finset.mem_univ, true_and, he]
-    rw [rowBag, Multiset.count_map]
-    change (∑ j, g j r) =
-      ((rowCols (w := w) (mu r) (lam r)).filter (fun j ↦ i.val + 1 = (f j r).val + 1)).card
-    rw [hfilter]
-    simp only [g, ← Finset.sum_filter, ← Finset.card_eq_sum_ones]
-  rw [columnContent_apply]
-  calc
-    _ = ∑ j, ∑ r, g j r := Finset.sum_congr rfl fun j _ ↦ hcol j
-    _ = ∑ r, ∑ j, g j r := Finset.sum_comm
-    _ = _ := Finset.sum_congr rfl fun r _ ↦ hrow r
+      (∑ k ∈ (colRows lam mu j).image (f j), Finsupp.single k 1) i =
+        ∑ r, if (mu r ≤ j.val ∧ j.val < lam r) ∧ f j r = i then 1 else 0 := by
+    rw [Finset.sum_image (hf j).injOn, Finsupp.finsetSum_apply, colRows, Finset.sum_filter]
+    simp only [Finsupp.single_apply, ite_and]
+  rw [columnContent, Finsupp.finsetSum_apply]
+  simp_rw [hcol]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [rowBag, Multiset.count_map, ← Finset.filter_val, ← Finset.card_def,
+    ← Finset.sum_filter, ← Finset.card_eq_sum_ones]
+  congr 1
+  ext j
+  simp [rowCols, Fin.val_inj, eq_comm]
 
 end FlaggedSkewSchur

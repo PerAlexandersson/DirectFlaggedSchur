@@ -12,9 +12,19 @@ coefficientwise convergence, including the empty shape and the one-letter
 alphabet.
 
 We prove support exchange in [Columns](DirectFlaggedSchur/Columns.lean).
-A tableau gives a set of letters for each column. Conversely, after we
-fill columns independently, sorting each row preserves the strict
-column inequalities. This identifies the support with sums of column
+Each column of a tableau gives a set of letters. Conversely, we can
+fill the columns independently in strictly increasing order within
+the row flags, then sort each row. This preserves the flags and the
+content. Why do the columns still increase strictly?
+
+In [RowSort](DirectFlaggedSchur/RowSort.lean) we fix a letter $k$ and
+shade the inner shape in two consecutive rows. We also shade entries
+less than $k$ in the upper row and at most $k$ in the lower row.
+By strict increase down columns, every shaded cell below has a shaded
+cell above it. Sorting preserves the two counts and makes the shaded
+cells in each row an initial segment. The upper segment is at least
+as long as the lower one, so any entry above a $k$ is still less
+than $k$. Thus the support consists of all sums of feasible column
 contents.
 
 For [one column](DirectFlaggedSchur/ColumnExchange.lean), let $f,g$ be
@@ -52,10 +62,12 @@ $\beta-e_j+e_i$ belong to the support.
 
 The theorem `weakFlagTheorem_of_marked` reduces the goal to
 `WeightedMarkedTheorem` in [LetterSlice](DirectFlaggedSchur/LetterSlice.lean).
-We prove this reduction by identifying the cell fillings with row tableaux
-in [RowEquiv](DirectFlaggedSchur/RowEquiv.lean). At each cut, a row that
-must be full contributes a common factor and an inverse factor for every
-cell in the prefix. This gives the coefficient identity in
+In [RowEquiv](DirectFlaggedSchur/RowEquiv.lean) we identify a tableau
+with its sequence of row multisets. We recover the filling by
+reading the sorted rows, just as in the support proof (`tableau_columns`).
+At each cut, a row that must be full contributes a common factor and
+an inverse factor for every cell in the prefix. This gives the
+coefficient identity in
 [CellCoefficients](DirectFlaggedSchur/CellCoefficients.lean).
 We prove the marked inequality by induction on the alphabet size.
 

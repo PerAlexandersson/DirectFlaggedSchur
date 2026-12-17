@@ -10,6 +10,9 @@ public import DirectFlaggedSchur.ColumnExchange
 public import DirectFlaggedSchur.CountColumns
 public import DirectFlaggedSchur.ReadRows
 import Mathlib.Data.List.GetD
+import Mathlib.Data.List.Sort
+import Mathlib.Order.SuccPred.Fin
+import Mathlib.Order.SuccPred.Nat
 
 /-! # The support as sums of column contents -/
 
@@ -21,30 +24,59 @@ open Finset LatticePath
 
 variable {m n w : ℕ}
 
-private theorem strict_column (lam mu : Fin m → ℕ) (hl : Antitone lam) (hm : Antitone mu)
-    (j : Fin w) (f : Fin m → Fin n)
-    (h : ∀ r ∈ colRows lam mu j, ∀ s ∈ colRows lam mu j, s.val = r.val + 1 → f r < f s) :
-    StrictMonoOn f (colRows lam mu j : Set (Fin m)) := by
-  cases m
-  · intro r; exact Fin.elim0 r
-  intro r hr s hs hrs
-  change r ∈ colRows lam mu j at hr
-  change s ∈ colRows lam mu j at hs
-  induction s using Fin.induction with
-  | zero => exact (Fin.not_lt_zero r hrs).elim
-  | succ s ih =>
-    by_cases he : s.val = r.val
-    · exact h r hr s.succ hs (by simp [he])
-    have hlt : r < s.castSucc := by
-      change r.val < s.val + 1 at hrs
-      change r.val < s.val
-      lia
-    have hc : s.castSucc ∈ colRows lam mu j := by
-      have h₁ := hm hlt.le
-      have h₂ := hl (Fin.castSucc_le_succ s)
-      exact mem_filter.mpr ⟨mem_univ _, h₁.trans (mem_filter.mp hr).2.1,
-        (mem_filter.mp hs).2.2.trans_le h₂⟩
-    exact (ih hlt hc).trans (h _ hc _ hs rfl)
+/-- Reading the sorted rows of a flagged tableau gives increasing columns
+and recovers the original multiset in every row. -/
+theorem tableau_columns {lam mu a b : Fin m → ℕ} (hn : 0 < n)
+    (hl : Antitone lam) (hm : Antitone mu) (ha : ∀ r, 1 ≤ a r) (hb : ∀ r, b r ≤ n)
+    (hw : ∀ r, lam r ≤ w) {T : ∀ r, Sym ℕ (lam r - mu r)} (hT : T ∈ flaggedTableaux lam mu a b) :
+    ∃ f : Fin w → Fin m → Fin n,
+      (∀ j, StrictMonoOn (f j) (colRows lam mu j : Set (Fin m))) ∧
+      (∀ j, ∀ r ∈ colRows lam mu j, a r ≤ (f j r).val + 1 ∧ (f j r).val + 1 ≤ b r) ∧
+      (∀ r, MonotoneOn (fun j ↦ f j r) (rowCols (w := w) (mu r) (lam r) : Set (Fin w))) ∧
+      ∀ r, rowBag (mu r) (lam r) (fun j ↦ (f j r).val + 1) = (T r : Multiset ℕ) := by
+  let L (r : Fin m) := (T r : Multiset ℕ).sort (· ≤ ·)
+  let x (j : Fin w) (r : Fin m) := (L r).getD (j.val - mu r) 0
+  have hlen (j : Fin w) (r) (hr : r ∈ colRows lam mu j) : j.val - mu r < (L r).length := by
+    obtain ⟨hu, hp⟩ := (mem_filter.mp hr).2
+    simp only [L, Multiset.length_sort, Sym.card_coe]
+    lia
+  have hx (j : Fin w) (r) (hr : r ∈ colRows lam mu j) : a r ≤ x j r ∧ x j r ≤ b r := by
+    apply mem_tableau_bounds hT
+    unfold x
+    rw [List.getD_eq_getElem _ _ (hlen j r hr), ← Multiset.mem_sort (· ≤ ·)]
+    exact List.getElem_mem _
+  let f (j : Fin w) (r : Fin m) : Fin n := ⟨min (x j r - 1) (n - 1), by lia⟩
+  have he (j : Fin w) (r) (hr : r ∈ colRows lam mu j) : (f j r).val + 1 = x j r := by
+    obtain ⟨hu, hp⟩ := hx j r hr
+    have := ha r
+    have := hb r
+    change min (x j r - 1) (n - 1) + 1 = _
+    lia
+  refine ⟨f, fun j ↦ ?_, fun j r hr ↦ by rw [he j r hr]; exact hx j r hr, ?_, ?_⟩
+  · -- Every row between two cells of a column also contains that column.
+    apply strictMonoOn_of_lt_succ
+    · constructor
+      intro r hr s hs t ht
+      exact mem_filter.mpr ⟨mem_univ _, (hm ht.1).trans (mem_filter.mp hr).2.1,
+        (mem_filter.mp hs).2.2.trans_le (hl ht.2)⟩
+    intro r hmax hr hs
+    have hrs := (Nat.covBy_iff_add_one_eq.mp (Order.covBy_succ_of_not_isMax hmax).coe_fin).symm
+    obtain ⟨hr₁, hr₂⟩ := (mem_filter.mp hr).2
+    obtain ⟨hs₁, hs₂⟩ := (mem_filter.mp hs).2
+    have hlt : x j r < x j (Order.succ r) := (mem_filter.mp hT).2 r _ hrs j.val hs₂ hr₁ hr₂ hs₁
+    rw [← he j r hr, ← he j _ hs] at hlt
+    exact Nat.lt_of_succ_lt_succ hlt
+  · intro r j hj k hk hjk
+    have hj' : r ∈ colRows lam mu j := mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hj).2⟩
+    have hk' : r ∈ colRows lam mu k := mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hk).2⟩
+    suffices (f j r).val + 1 ≤ (f k r).val + 1 from Nat.le_of_succ_le_succ this
+    rw [he j r hj', he k r hk']
+    unfold x
+    rw [List.getD_eq_getElem _ _ (hlen j r hj'), List.getD_eq_getElem _ _ (hlen k r hk')]
+    exact List.SortedLE.getElem_le_getElem_of_le (Multiset.pairwise_sort _ _).sortedLE
+      (Nat.sub_le_sub_right hjk _)
+  · exact fun r ↦ read_rowBag (T r) (hw r) _ fun j h₁ h₂ ↦
+      he j r (mem_filter.mpr ⟨mem_univ _, h₁, h₂⟩)
 
 /-- Reading columns and sorting rows preserve the content in opposite directions. -/
 theorem mem_support_iff_columns (lam mu a b : Fin m → ℕ) (u : Fin n →₀ ℕ)
@@ -56,43 +88,11 @@ theorem mem_support_iff_columns (lam mu a b : Fin m → ℕ) (u : Fin n →₀ �
   rw [mem_support_iff_tableau lam mu a b u ha hb]
   constructor
   · rintro ⟨T, hT, hu⟩
-    let x (j : Fin w) (r : Fin m) :=
-      ((T r : Multiset ℕ).sort (· ≤ ·)).getD (j.val - mu r) 0
-    have hx (j : Fin w) (r) (hr : r ∈ colRows lam mu j) : a r ≤ x j r ∧ x j r ≤ b r := by
-      obtain ⟨hu, hp⟩ := (mem_filter.mp hr).2
-      have hlen : j.val - mu r < ((T r : Multiset ℕ).sort (· ≤ ·)).length := by
-        rw [Multiset.length_sort, Sym.card_coe]
-        lia
-      apply mem_tableau_bounds hT
-      unfold x
-      rw [List.getD_eq_getElem _ _ hlen, ← Multiset.mem_sort (· ≤ ·)]
-      exact List.getElem_mem _
-    let f (j : Fin w) (r : Fin m) : Fin n := ⟨min (x j r - 1) (n - 1), by lia⟩
-    have he (j : Fin w) (r) (hr : r ∈ colRows lam mu j) :
-        (f j r).val + 1 = x j r := by
-      obtain ⟨hu, hp⟩ := hx j r hr
-      have := ha r
-      have := hb r
-      change min (x j r - 1) (n - 1) + 1 = _
-      lia
-    have hf (j : Fin w) : StrictMonoOn (f j) (colRows lam mu j : Set (Fin m)) := by
-      apply strict_column lam mu hl hm
-      intro r hr s hs hrs
-      obtain ⟨hr₁, hr₂⟩ := (mem_filter.mp hr).2
-      obtain ⟨hs₁, hs₂⟩ := (mem_filter.mp hs).2
-      have hlt : x j r < x j s := (mem_filter.mp hT).2 r s hrs j.val hs₂ hr₁ hr₂ hs₁
-      rw [← he j r hr, ← he j s hs] at hlt
-      exact Nat.lt_of_succ_lt_succ hlt
-    refine ⟨fun j ↦ (colRows lam mu j).image (f j), fun j ↦ ⟨f j, hf j, ?_, rfl⟩, ?_⟩
-    · intro r hr
-      rw [he j r hr]
-      exact hx j r hr
-    · ext i
-      rw [hu, columnContent_eq lam mu f hf i]
-      apply sum_congr rfl
-      intro r _
-      rw [read_rowBag (T r) (hw r) _ (fun j h₁ h₂ ↦
-        he j r (mem_filter.mpr ⟨mem_univ _, h₁, h₂⟩))]
+    obtain ⟨f, hf, hflag, _, hrow⟩ := tableau_columns hn hl hm ha hb hw hT
+    refine ⟨fun j ↦ (colRows lam mu j).image (f j), fun j ↦ ⟨f j, hf j, hflag j, rfl⟩, ?_⟩
+    ext i
+    rw [hu, columnContent_eq lam mu f hf i]
+    simp_rw [hrow]
   · rintro ⟨X, hX, rfl⟩
     unfold ColumnFits at hX
     choose f hf hflag he using hX

@@ -6,9 +6,9 @@ Authors: Per Alexandersson
 module
 
 public import DirectFlaggedSchur.Diagram
-import all DirectFlaggedSchur.Columns
+import DirectFlaggedSchur.Columns
+import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.List.GetD
-import Mathlib.Data.List.Sort
 
 /-! # Equivalence of cell and row tableaux -/
 
@@ -22,32 +22,18 @@ private theorem getD_monotone_rowBag {w u p : ℕ} (hw : p ≤ w) (f : Fin w →
     (hf : MonotoneOn f (rowCols (w := w) u p : Set (Fin w)))
     (j : Fin w) (hj₁ : u ≤ j.val) (hj₂ : j.val < p) :
     ((rowBag u p f).sort (· ≤ ·)).getD (j.val - u) 0 = f j := by
-  let e (i : Fin (p - u)) : Fin w := ⟨u + i.val, by have hi := i.isLt; lia⟩
-  have he (i : Fin (p - u)) : e i ∈ rowCols u p := by
-    have hi := i.isLt
-    simp only [rowCols, mem_filter, mem_univ, true_and, e]
-    lia
-  have hmono : Monotone (f ∘ e) := by
-    intro a b hab
-    exact hf (he a) (he b) (Nat.add_le_add_left hab u)
-  let L := List.ofFn (f ∘ e)
-  let B : Sym ℕ (p - u) := ⟨L, by simp [L]⟩
-  have hsort : ((B : Multiset ℕ).sort (· ≤ ·)) = L := by
-    change ((L : Multiset ℕ).sort (· ≤ ·)) = L
-    rw [Multiset.coe_sort]
-    exact List.mergeSort_eq_self _ hmono.sortedLE_ofFn.pairwise
-  have hread (k : Fin w) (hk₁ : u ≤ k.val) (hk₂ : k.val < p) :
-      f k = ((B : Multiset ℕ).sort (· ≤ ·)).getD (k.val - u) 0 := by
-    rw [hsort]
-    have hk : k.val - u < L.length := by
-      rw [show L.length = p - u from List.length_ofFn]
-      lia
-    rw [List.getD_eq_getElem _ _ hk]
-    simp only [L, List.getElem_ofFn, Function.comp_apply]
-    congr 1
-    exact Fin.ext (Nat.add_sub_of_le hk₁).symm
-  rw [read_rowBag B hw f hread]
-  exact (hread j hj₁ hj₂).symm
+  refine eq_of_forall_ge_iff fun k ↦ ?_
+  rw [rowBag_rank f hw hj₁ hj₂ (· ≤ k) (fun a b ↦ a.trans b),
+    Fin.lt_card_filter_univ_iff_apply_of_imp]
+  · simp [hj₁.not_gt, hj₂]
+  intro a b hba ha
+  by_cases hbu : b.val < u
+  · exact Or.inl hbu
+  have hua := (not_lt.mp hbu).trans (Fin.le_def.mp hba)
+  obtain ⟨hap, hak⟩ := ha.resolve_left hua.not_gt
+  have hbp := (Fin.le_def.mp hba).trans_lt hap
+  exact Or.inr ⟨hbp, (hf (mem_filter.mpr ⟨mem_univ _, not_lt.mp hbu, hbp⟩)
+    (mem_filter.mpr ⟨mem_univ _, hua, hap⟩) hba).trans hak⟩
 
 private theorem getD_cellRows {m w n : ℕ} (lam mu : Fin m → ℕ) (hw : ∀ r, lam r ≤ w)
     {T : diagram lam mu w → Fin n} (hT : Semistandard T) {r : Fin m} {j : Fin w}
@@ -104,62 +90,25 @@ theorem cellRows_equiv {m w : ℕ} (lam mu : Fin m → ℕ) (hl : Antitone lam)
     exact Fin.ext (Nat.succ.inj he.symm)
   have hsurj : Function.Surjective toRows := by
     intro T
-    let L (r : Fin m) := (T.val r : Multiset ℕ).sort (· ≤ ·)
-    let v (j : Fin w) (r : Fin m) := (L r).getD (j.val - mu r) 0
-    let f (j : Fin w) (r : Fin m) : Fin n := ⟨min (v j r - 1) (n - 1), by lia⟩
-    have hlen (r : Fin m) (j : Fin w) (hlo : mu r ≤ j.val) (hhi : j.val < lam r) :
-        j.val - mu r < (L r).length := by
-      simp only [L, Multiset.length_sort, Sym.card_coe]
-      lia
-    have hf (r : Fin m) (j : Fin w) (hlo : mu r ≤ j.val) (hhi : j.val < lam r) :
-        (f j r).val + 1 = v j r := by
-      have hb : 1 ≤ v j r ∧ v j r ≤ n := by
-        apply mem_tableau_bounds T.property r
-        dsimp only [v]
-        rw [List.getD_eq_getElem _ _ (hlen r j hlo hhi), ← Multiset.mem_sort (· ≤ ·)]
-        exact List.getElem_mem _
-      change min (v j r - 1) (n - 1) + 1 = _
-      lia
-    have hcol (j : Fin w) : StrictMonoOn (f j) (colRows lam mu j : Set (Fin m)) := by
-      apply strict_column lam mu hl hm
-      intro r hr s hs hrs
-      obtain ⟨hru, hrp⟩ := (mem_filter.mp hr).2
-      obtain ⟨hsu, hsp⟩ := (mem_filter.mp hs).2
-      have hlt : v j r < v j s :=
-        (mem_filter.mp T.property).2 r s hrs j.val hsp hru hrp hsu
-      rw [← hf r j hru hrp, ← hf s j hsu hsp] at hlt
-      exact Nat.lt_of_succ_lt_succ hlt
+    obtain ⟨f, hcol, _, hrow, hread⟩ :=
+      tableau_columns hn hl hm (fun _ ↦ le_rfl) (fun _ ↦ le_rfl) hw T.property
     let U : E → Fin n := fun x ↦ f x.val.2 x.val.1
     have hU : Semistandard U := by
       rintro ⟨⟨r, j⟩, hj⟩ ⟨⟨s, k⟩, hk⟩
-      obtain ⟨hju, hjp⟩ := (mem_diagram lam mu _).mp hj
-      obtain ⟨hku, hkp⟩ := (mem_diagram lam mu _).mp hk
+      have hj' := (mem_diagram lam mu _).mp hj
+      have hk' := (mem_diagram lam mu _).mp hk
       constructor
-      · intro hrs hjk
-        change r = s at hrs
-        subst s
-        have hv : v j r ≤ v k r := by
-          dsimp only [v]
-          rw [List.getD_eq_getElem _ _ (hlen r j hju hjp),
-            List.getD_eq_getElem _ _ (hlen r k hku hkp)]
-          exact List.SortedLE.getElem_le_getElem_of_le (Multiset.pairwise_sort _ _).sortedLE
-            (Nat.sub_le_sub_right hjk _)
-        rw [← hf r j hju hjp, ← hf r k hku hkp] at hv
-        exact Nat.le_of_succ_le_succ hv
-      · intro hjk hrs
-        change j = k at hjk
-        subst k
-        exact hcol j (mem_filter.mpr ⟨mem_univ _, hju, hjp⟩)
-          (mem_filter.mpr ⟨mem_univ _, hku, hkp⟩) hrs
-    refine ⟨⟨U, hU⟩, ?_⟩
-    apply Subtype.ext
-    funext r
-    apply Subtype.ext
-    apply read_rowBag (T.val r) (hw r)
-    intro j hju hjp
-    have hj := (mem_diagram lam mu (r, j)).mpr ⟨hju, hjp⟩
-    rw [cellValue, dite_eq_left hj]
-    exact hf r j hju hjp
+      · rintro (rfl : r = s) hjk
+        exact hrow r (mem_filter.mpr ⟨mem_univ _, hj'⟩) (mem_filter.mpr ⟨mem_univ _, hk'⟩) hjk
+      · rintro (rfl : j = k) hrs
+        exact hcol j (mem_filter.mpr ⟨mem_univ _, hj'⟩) (mem_filter.mpr ⟨mem_univ _, hk'⟩) hrs
+    refine ⟨⟨U, hU⟩, Subtype.ext (funext fun r ↦ Subtype.ext ?_)⟩
+    refine Eq.trans ?_ (hread r)
+    change rowBag (mu r) (lam r) (cellValue lam mu U r) = _
+    unfold rowBag
+    refine Multiset.map_congr rfl fun j hj ↦ ?_
+    have hjD := (mem_diagram lam mu (r, j)).mpr (mem_filter.mp (mem_val.mp hj)).2
+    exact dite_eq_left hjD
   exact ⟨Equiv.ofBijective toRows ⟨hinj, hsurj⟩, fun _ ↦ rfl⟩
 
 end FlaggedSkewSchur
