@@ -90,6 +90,7 @@ run_cmd do
       ``FlaggedSkewSchur.Retained.erase, ``FlaggedSkewSchur.Retained.insert,
       ``FlaggedSkewSchur.lower_neighbor, ``FlaggedSkewSchur.upper_neighbor,
       ``FlaggedSkewSchur.markedMatrix_cutRank, ``FlaggedSkewSchur.cutRank_nonempty,
+      ``FlaggedSkewSchur.shared_column,
       ``FlaggedSkewSchur.StrictColumns.sort_rows, ``FlaggedSkewSchur.sortPair_perm,
       ``FlaggedSkewSchur.multiplicity_perm, ``FlaggedSkewSchur.StrictColumns.content_of_mem,
       ``FlaggedSkewSchur.StrictColumns.col_le_iff, ``FlaggedSkewSchur.StrictColumns.eq_of_col,

@@ -44,55 +44,30 @@ theorem card_diagram (hw : ∀ r, lam r ≤ w) :
     Fintype.card_sigma]
   exact Finset.sum_congr rfl fun r _ ↦ (Fintype.card_coe _).trans (card_rowCols (hw r))
 
+-- Use the same change of indices for the entry counts and weights.
+@[to_additive]
+private theorem prod_cells {M : Type*} [CommMonoid M]
+    (T : diagram lam mu w → Fin n) (g : Fin m → ℕ → M) :
+    ∏ x : diagram lam mu w, g x.val.1 ((T x).val + 1) =
+      ∏ r, ∏ j ∈ rowCols (w := w) (mu r) (lam r), g r (cellValue lam mu T r j) := by
+  let F (x : diagram lam mu w) := g x.val.1 ((T x).val + 1)
+  rw [← (rowsEquiv lam mu w).prod_comp F, Fintype.prod_sigma]
+  refine prod_congr rfl fun r _ ↦ ?_
+  rw [← prod_coe_sort (rowCols (w := w) (mu r) (lam r))]
+  exact prod_congr rfl fun j _ ↦ congrArg (g r) (cellValue_on_row lam mu T r j).symm
+
 /-- The multiplicity of a letter is the sum of its counts in the row bags. -/
 theorem multiplicity_cellRows (hw : ∀ r, lam r ≤ w)
     (T : diagram lam mu w → Fin n) (i : Fin n) :
     multiplicity T i = ∑ r, (cellRows lam mu hw T r : Multiset ℕ).count (i.val + 1) := by
-  let F (x : diagram lam mu w) : ℕ := if T x = i then 1 else 0
-  calc
-    multiplicity T i = ∑ x, F x := by
-      exact (Finset.sum_boole (fun x ↦ T x = i) univ).symm
-    _ = ∑ z, F (rowsEquiv lam mu w z) := ((rowsEquiv lam mu w).sum_comp F).symm
-    _ = ∑ r, ∑ j : ↥(rowCols (w := w) (mu r) (lam r)), F (rowsEquiv lam mu w ⟨r, j⟩) :=
-      Fintype.sum_sigma _
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro r _
-      symm
-      change (rowBag (mu r) (lam r) (cellValue lam mu T r)).count (i.val + 1) = _
-      rw [rowBag, Multiset.count_map, ← Finset.filter_val, ← Finset.card_def]
-      let P (j : Fin w) : ℕ := if i.val + 1 = cellValue lam mu T r j then 1 else 0
-      calc
-        _ = ∑ j ∈ rowCols (mu r) (lam r), P j := (Finset.sum_boole (R := ℕ) _ _).symm
-        _ = ∑ j : ↥(rowCols (w := w) (mu r) (lam r)), P j := (Finset.sum_coe_sort _ _).symm
-        _ = _ := by
-          apply Finset.sum_congr rfl
-          intro j _
-          change (if i.val + 1 = cellValue lam mu T r j.val then 1 else 0) =
-            F (rowsEquiv lam mu w ⟨r, j⟩)
-          rw [cellValue_on_row lam mu T r j]
-          have he : i.val + 1 = (T (rowsEquiv lam mu w ⟨r, j⟩)).val + 1 ↔
-              T (rowsEquiv lam mu w ⟨r, j⟩) = i :=
-            ⟨fun h ↦ Fin.ext (Nat.add_right_cancel h.symm),
-              fun h ↦ congrArg (fun x : Fin n ↦ x.val + 1) h.symm⟩
-          simp only [F, he]
+  have h := sum_cells lam mu T (fun _ k ↦ if i.val + 1 = k then 1 else (0 : ℕ))
+  simpa only [cellRows, Sym.coe_mk, rowBag, Multiset.count_map, ← filter_val, ← card_def,
+    multiplicity, Nat.add_right_cancel_iff, Fin.val_inj, eq_comm, sum_boole, Nat.cast_id] using h
 
 /-- Products of cell factors can be taken row by row. -/
 theorem prod_diagram (T : diagram lam mu w → Fin n) (g : Fin m → ℕ → ℝ) :
     ∏ x : diagram lam mu w, g x.val.1 ((T x).val + 1) =
-      ∏ r, ∏ j ∈ rowCols (w := w) (mu r) (lam r), g r (cellValue lam mu T r j) := by
-  let F (x : diagram lam mu w) := g x.val.1 ((T x).val + 1)
-  calc
-    _ = ∏ z, F (rowsEquiv lam mu w z) := ((rowsEquiv lam mu w).prod_comp F).symm
-    _ = ∏ r, ∏ j : ↥(rowCols (w := w) (mu r) (lam r)), F (rowsEquiv lam mu w ⟨r, j⟩) :=
-      Fintype.prod_sigma _
-    _ = _ := by
-      apply Finset.prod_congr rfl
-      intro r _
-      calc
-        _ = ∏ j : ↥(rowCols (w := w) (mu r) (lam r)), g r (cellValue lam mu T r j) :=
-          Finset.prod_congr rfl fun j _ ↦ congrArg (g r) (cellValue_on_row lam mu T r j).symm
-        _ = _ := Finset.prod_coe_sort (rowCols (w := w) (mu r) (lam r))
-          (fun j ↦ g r (cellValue lam mu T r j))
+      ∏ r, ∏ j ∈ rowCols (w := w) (mu r) (lam r), g r (cellValue lam mu T r j) :=
+  prod_cells lam mu T g
 
 end FlaggedSkewSchur

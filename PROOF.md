@@ -186,17 +186,20 @@ a tallest column to move to either adjacent rank. Thus if any rank is
 empty, the entire marked matrix vanishes.
 
 In [RealizePlacement](DirectFlaggedSchur/RealizePlacement.lean) we fill
-each column in increasing order. Among permutations within rows that
-keep the columns strictly increasing, we maximize the sum of the entries
-weighted by their column numbers. If a row has an inversion, we put the
-smaller entry on the left in every row shared by those two columns.
-The minima and maxima both increase strictly down the shared rows.
-In a skew shape the left column can extend only below these rows and
-the right column only above them. Thus decreasing entries on the left
-and increasing them on the right preserves strictness at both ends.
-The weighted sum increases, a contradiction.
-Thus sorting each row preserves strict columns (`StrictColumns.sort_rows`).
-It also preserves row flags, since no entry changes rows.
+each column in increasing order and sort each row. We can prove
+strictness by finding a single pair of entries that were in the same
+column before sorting.
+
+Fix two rows sharing column $c$. Take the upper row from $c$ to the
+right and the lower row from $c$ to the left, including $c$ both times.
+In a skew shape these two segments cover every column occupied by
+either row and count $c$ twice. Trace their entries back to the original
+columns. The two sets of columns must meet (`shared_column`).
+If $a,b$ were the entries in such a column, the sorted entries $x,y$
+in column $c$ satisfy $x\le a<b\le y$. In fact, any uniform lower
+bound on the gaps $b-a$ survives sorting. This proves
+`StrictColumns.sort_rows`. Row flags are preserved since no entry
+changes rows.
 
 This construction proves positivity of the bottom masses. At the top,
 the remaining cells form a horizontal strip and the one-letter mass is one.
@@ -240,7 +243,16 @@ By [ShortBoundary](DirectFlaggedSchur/ShortBoundary.lean), removing
 the short columns creates no new corners. In `markedMatrix_delete` we
 keep every letter and exactly the corner indices in tall columns.
 The common factor is positive if the original matrix is nonzero.
-We check the row inequalities where a short column meets a tall one.
+
+To check the row inequalities in
+[ShortComparison](DirectFlaggedSchur/ShortComparison.lean), suppose
+a tall column lies to the left of a short one. Fix a row where both
+have entries. From the top of the original tall column through this
+row, the short column has a cell in every row. Its letters are distinct
+and belong to $Z$, so each occurs in the tall column. They cannot all
+occur strictly above the chosen row. Thus the tall entry in that row
+is at most the short entry. For a tall column on the right we count
+from the bottom.
 
 For a repeated mark we apply the corner argument twice. After both
 marked cells are removed, the column of the second cell must still

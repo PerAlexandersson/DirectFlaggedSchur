@@ -32,6 +32,8 @@ public import DirectFlaggedSchur.NeighborCells
 public import DirectFlaggedSchur.SingleNeighbor
 public import DirectFlaggedSchur.DominoFactor
 public import DirectFlaggedSchur.StripObstruction
+import DirectFlaggedSchur.SortScore
+import DirectFlaggedSchur.SortStrict
 
 public section
 

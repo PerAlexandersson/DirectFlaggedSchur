@@ -66,16 +66,13 @@ private theorem card_columnLetters (hT : StrictColumns T) (j : Fin w) :
 
 private theorem card_letterColumns (hT : StrictColumns T) (z : Fin n) :
     (univ.filter fun j ↦ z ∈ columnLetters T j).card = multiplicity T z := by
-  unfold multiplicity
-  symm
-  refine card_bij (fun x _ ↦ x.val.2) ?_ ?_ ?_
-  · intro x hx
-    exact mem_filter.mpr ⟨mem_univ _, mem_columnLetters.mpr ⟨x, rfl, (mem_filter.mp hx).2⟩⟩
-  · intro x hx y hy hc
-    exact hT.eq_of_col hc ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm)
-  · intro j hj
-    obtain ⟨x, hc, he⟩ := mem_columnLetters.mp (mem_filter.mp hj).2
-    exact ⟨x, mem_filter.mpr ⟨mem_univ _, he⟩, hc⟩
+  have he : (univ.filter fun j ↦ z ∈ columnLetters T j) =
+      (univ.filter fun x : S ↦ T x = z).image (fun x ↦ x.val.2) := by
+    ext j
+    simp [mem_columnLetters, and_comm]
+  rw [he, card_image_of_injOn]
+  · rfl
+  · exact fun x hx y hy hc ↦ hT.eq_of_col hc ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm)
 
 private theorem columnContent_eq (h : StrictColumns T) (z : Fin n) :
     columnContent (columnLetters T) z = multiplicity T z := by
@@ -102,21 +99,22 @@ theorem Semistandard.column_placement (h : Semistandard T) :
   ⟨columnLetters T, card_columnLetters h.strictColumns,
     Finsupp.ext (columnContent_eq h.strictColumns)⟩
 
+private theorem letterColumns_subset {J : Finset (Fin w)} (hc : ∀ x : S, x.val.2 ∈ J)
+    (z : Fin n) : (univ.filter fun j ↦ z ∈ columnLetters T j) ⊆ J := by
+  intro j hj
+  obtain ⟨x, rfl, _⟩ := mem_columnLetters.mp (mem_filter.mp hj).2
+  exact hc x
+
 /-- A semistandard filling of cells in `J` exhibiting at least `J.card` copies of
 each letter in `Z` has every one of those letters in each column of `J`. -/
 theorem Semistandard.hasLetters {J : Finset (Fin w)} {Z : Finset (Fin n)}
     (h : Semistandard T) (hc : ∀ x : S, x.val.2 ∈ J)
     (hz : ∀ z ∈ Z, J.card ≤ multiplicity T z) : HasLetters J Z T := by
   intro j hj z hzZ
-  let B := univ.filter fun j ↦ z ∈ columnLetters T j
-  have hBJ : B ⊆ J := by
-    intro j hmem
-    obtain ⟨x, hx, _⟩ := mem_columnLetters.mp (mem_filter.mp hmem).2
-    exact hx ▸ hc x
-  have hcard : B.card = multiplicity T z := card_letterColumns h.strictColumns z
-  have he : B = J := eq_of_subset_of_card_le hBJ ((hz z hzZ).trans_eq hcard.symm)
-  have hjB : j ∈ B := he.symm ▸ hj
-  exact mem_columnLetters.mp (mem_filter.mp hjB).2
+  have he := eq_of_subset_of_card_le (letterColumns_subset (T := T) hc z)
+    ((hz z hzZ).trans_eq (card_letterColumns h.strictColumns z).symm)
+  rw [← he] at hj
+  exact mem_columnLetters.mp (mem_filter.mp hj).2
 
 /-- Each column containing a given letter contributes one to its multiplicity. -/
 theorem HasLetters.le_multiplicity {J : Finset (Fin w)} {Z : Finset (Fin n)}
@@ -131,10 +129,7 @@ theorem HasLetters.le_multiplicity {J : Finset (Fin w)} {Z : Finset (Fin n)}
 theorem Semistandard.multiplicity_le {J : Finset (Fin w)} (h : Semistandard T)
     (hc : ∀ x : S, x.val.2 ∈ J) (z : Fin n) : multiplicity T z ≤ J.card := by
   rw [← card_letterColumns h.strictColumns z]
-  apply card_le_card
-  intro j hj
-  obtain ⟨x, hx, _⟩ := mem_columnLetters.mp (mem_filter.mp hj).2
-  exact hx ▸ hc x
+  exact card_le_card (letterColumns_subset hc z)
 
 /-- A tight set allows no excess copies of its letters. The short columns
 survive in full and use only these letters, and each tall column has them all. -/

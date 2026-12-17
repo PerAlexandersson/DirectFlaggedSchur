@@ -26,34 +26,29 @@ private theorem tall_letter_outside_strict_rows (Z : Finset (Fin n))
     (hmap : ∀ a ∈ D, a.2 = x.2 → P a.1 → (a.1, j) ∈ short D Z.card)
     (hletter : ∀ b : ↥(short D Z.card), b.val.2 = j → P b.val.1 → W (U b)) :
     ∃ z : A, z.val.2 = x.2 ∧ ¬ (P z.val.1 ∧ z.val.1 ≠ x.1) ∧ W (T z) := by
-  classical
-  -- The short column gives one distinct letter for each row in R.
-  -- These letters cannot all occur in the tall column on R minus one row.
-  let R := D.filter fun a ↦ a.2 = x.2 ∧ P a.1
-  let b (a : R) : ↥(short D Z.card) :=
-    ⟨(a.val.1, j), hmap a.val (mem_filter.mp a.property).1
-      (mem_filter.mp a.property).2.1 (mem_filter.mp a.property).2.2⟩
-  have hb : Function.Injective (U ∘ b) := by
-    intro a a' he
-    have h := hU.strictColumns.eq_of_col (x := b a) (y := b a') rfl he
-    exact Subtype.ext (Prod.ext (congrArg (fun y ↦ y.val.1) h)
-      ((mem_filter.mp a.property).2.1.trans (mem_filter.mp a'.property).2.1.symm))
-  let C := univ.filter fun z : A ↦ z.val ∈ R.erase x
-  have hsmall : (C.image T).card < (univ.image (U ∘ b)).card := by
-    rw [card_image_of_injective _ hb, card_univ, Fintype.card_coe]
-    have hxR : x ∈ R := mem_filter.mpr ⟨(mem_filter.mp hx).1, rfl, hPx⟩
-    refine card_image_le.trans_lt (lt_of_le_of_lt ?_ (card_erase_lt_of_mem hxR))
-    exact card_le_card_of_injOn Subtype.val (fun _ hz ↦ (mem_filter.mp hz).2)
-      Subtype.val_injective.injOn
-  obtain ⟨i, hi, hmiss⟩ := Finset.not_subset.mp (mt card_le_card hsmall.not_ge)
-  obtain ⟨a, _, rfl⟩ := mem_image.mp hi
-  obtain ⟨z, hz, he⟩ := hT x.2 (mem_filter.mp hx).2 _ (hUZ (b a))
-  refine ⟨z, hz, ?_, he.symm ▸ hletter (b a) rfl (mem_filter.mp a.property).2.2⟩
-  rintro ⟨hp, hne⟩
-  apply hmiss
-  have hzR : z.val ∈ R := mem_filter.mpr ⟨(mem_filter.mp (hA z.property)).1, hz, hp⟩
-  exact mem_image.mpr ⟨z, mem_filter.mpr ⟨mem_univ _,
-    mem_erase.mpr ⟨fun h ↦ hne (congrArg Prod.fst h), hzR⟩⟩, he⟩
+  -- Match each short entry to the same letter in the tall column.
+  -- If they all land in R away from x, this injection misses a row.
+  let R := {r : Fin m // (r, x.2) ∈ D ∧ P r}
+  let b (r : R) : ↥(short D Z.card) := ⟨(r.val, j), hmap _ r.property.1 rfl r.property.2⟩
+  choose z hz he using fun r : R ↦ hT x.2 (mem_filter.mp hx).2 _ (hUZ (b r))
+  have hw (r : R) : W (T (z r)) := by
+    rw [he]
+    exact hletter (b r) rfl r.property.2
+  by_contra hno
+  have hr (r : R) : P (z r).val.1 ∧ (z r).val.1 ≠ x.1 :=
+    by_contra fun h ↦ hno ⟨z r, hz r, h, hw r⟩
+  let f (r : R) : R := ⟨(z r).val.1, by
+    rw [← hz r]
+    exact (mem_filter.mp (hA (z r).property)).1, (hr r).1⟩
+  have hf : Function.Injective f := by
+    intro r s hrs
+    have hzs : z r = z s := Subtype.ext (Prod.ext (congrArg Subtype.val hrs)
+      ((hz r).trans (hz s).symm))
+    have hbs := hU.strictColumns.eq_of_col (x := b r) (y := b s) rfl
+      ((he r).symm.trans (hzs ▸ he s))
+    exact Subtype.ext (congrArg (fun y ↦ y.val.1) hbs)
+  obtain ⟨r, hrx⟩ := Finite.surjective_of_injective hf ⟨x.1, (mem_filter.mp hx).1, hPx⟩
+  exact (hr r).2 (congrArg Subtype.val hrx)
 
 /-- A short-column cell southeast of a tall cell has a weakly smaller
 tall-column letter at or below the tall cell's row. -/
