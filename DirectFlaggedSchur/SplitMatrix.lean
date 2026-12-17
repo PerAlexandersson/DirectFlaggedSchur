@@ -66,25 +66,13 @@ theorem split_allowed (hD : Skew D) (ht : Tight D γ Z) (hq : Admissible D n q)
 therefore tight for the reduced content, including when there are no columns. -/
 theorem tight_tallContent (D : Finset (Cell m w)) (γ : Fin n → ℕ) (Z : Finset (Fin n)) :
     Tight (tall D Z.card) (tallContent D γ Z) Z := by
-  have he (j : Fin w) : height (tall D Z.card) j =
-      if j ∈ tallCols D Z.card then height D j else 0 := by
-    by_cases hj : j ∈ tallCols D Z.card
-    · rw [ite_eq_left hj]
-      apply congrArg Finset.card
-      ext x
-      simp only [tall, mem_filter]
-      exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2.symm ▸ hj⟩, h.2⟩⟩
-    · rw [ite_eq_right hj]
-      apply card_eq_zero.mpr
-      refine eq_empty_iff_forall_notMem.mpr fun x hx ↦ ?_
-      obtain ⟨hx, hcol⟩ := mem_filter.mp hx
-      exact hj (hcol ▸ (mem_filter.mp hx).2)
   unfold Tight
   rw [sum_congr rfl (show ∀ z ∈ Z, tallContent D γ Z z = (tallCols D Z.card).card from
     fun _ hz ↦ ite_eq_left hz), sum_const, smul_eq_mul, mul_comm, ← smul_eq_mul,
     ← sum_const, tallCols, sum_filter]
   refine sum_congr rfl fun j _ ↦ ?_
-  simp only [he, mem_tallCols]
+  rw [tall, height_filter_columns D (fun k ↦ k ∈ tallCols D Z.card)]
+  simp only [mem_tallCols]
   split
   · rename_i h
     exact (min_eq_left h.le).symm
@@ -134,20 +122,16 @@ theorem markedMatrix_split (hD : Skew D) (ht : Tight D γ Z) (hq : Admissible D 
         markedMatrix (tall D Z.card) q (tallContent D γ Z) a b) := by
   classical
   intro f i j
+  have back (a : Request D n) (ha : AllowedRequest Z a) :
+      restoreRequest hD Z (tallRequest Z a ha) = a := by cases a <;> rfl
+  by_cases ok : AllowedRequest Z i ∧ AllowedRequest Z j
+  · simp only [f, dite_eq_left ok.1, dite_eq_left ok.2, Option.elim_some]
+    rw [← markedMatrix_delete hD ht hq hl, back, back]
+  have he : markedMatrix D q γ i j = 0 :=
+    Classical.byContradiction fun h ↦ ok (marked_support ht hq h).2
   by_cases hi : AllowedRequest Z i
-  · by_cases hj : AllowedRequest Z j
-    · simp only [f, dite_eq_left hi, dite_eq_left hj, Option.elim_some]
-      have back (a : Request D n) (ha : AllowedRequest Z a) :
-          restoreRequest hD Z (tallRequest Z a ha) = a := by cases a <;> rfl
-      rw [← markedMatrix_delete hD ht hq hl, back, back]
-    · have he : markedMatrix D q γ i j = 0 := by
-        by_contra hn
-        exact hj (marked_support ht hq hn).2.2
-      simp [f, hi, hj, he]
-  · have he : markedMatrix D q γ i j = 0 := by
-      by_contra hn
-      exact hi (marked_support ht hq hn).2.1
-    simp [f, hi, he]
+  · simp [f, he, hi, show ¬ AllowedRequest Z j from fun hj ↦ ok ⟨hi, hj⟩]
+  · simp [f, he, hi]
 
 /-- The factor from the deleted columns is positive whenever the original
 matrix has a nonzero entry. -/

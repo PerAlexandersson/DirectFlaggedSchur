@@ -135,4 +135,50 @@ theorem flagged_support_exchange (lam mu a b : Fin m → ℕ)
     (fun c ↦ column_exchange _ a b) X Y hx hy i hi
   exact ⟨j, hj, (he _).mpr ⟨Z, hz, heq.symm⟩⟩
 
+/-- The same pair of letters works for both contents. We first move the
+second content closer to the first, then undo the auxiliary exchange. -/
+theorem symmetric_exchange {S : Set (Fin n →₀ ℕ)} (h : RealRooted.Lorentzian.IsMConvex S)
+    {α β : Fin n →₀ ℕ} (hα : α ∈ S) (hβ : β ∈ S) {i : Fin n} (hi : β i < α i) :
+    ∃ j, α j < β j ∧ α - Finsupp.single i 1 + Finsupp.single j 1 ∈ S ∧
+      β - Finsupp.single j 1 + Finsupp.single i 1 ∈ S := by
+  obtain ⟨j, hj, hjα⟩ := h α hα β hβ i hi
+  obtain ⟨k, hk, hkβ⟩ := h β hβ α hα j hj
+  by_cases hki : k = i
+  · exact ⟨j, hj, hjα, hki ▸ hkβ⟩
+  let γ := β - Finsupp.single j 1 + Finsupp.single k 1
+  have hγ (a : Fin n) : γ a = β a - (if j = a then 1 else 0) + (if k = a then 1 else 0) := by
+    simp [γ, Finsupp.single_apply]
+  have hi' : γ i < α i := by rw [hγ]; grind
+  obtain ⟨l, hl, hlα, hlγ⟩ := symmetric_exchange h hα hkβ hi'
+  have hlβ : α l < β l := by rw [hγ] at hl; grind
+  let δ := γ - Finsupp.single l 1 + Finsupp.single i 1
+  have hδ (a : Fin n) : δ a = γ a - (if l = a then 1 else 0) + (if i = a then 1 else 0) := by
+    simp [δ, Finsupp.single_apply]
+  have hk' : β k < δ k := by rw [hδ, hγ]; grind
+  obtain ⟨r, hr, hrδ⟩ := h δ hlγ β hβ k hk'
+  have hr' : r = j ∨ r = l := by rw [hδ, hγ] at hr; grind
+  -- Restoring the k-th coordinate fills one of the two deficits.
+  rcases hr' with rfl | rfl
+  case' inl => refine ⟨l, hlβ, hlα, ?_⟩
+  case' inr => refine ⟨j, hj, hjα, ?_⟩
+  all_goals
+    convert hrδ using 1
+    ext a
+    simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, hδ, hγ]
+    grind
+termination_by ∑ a, (β a - α a)
+decreasing_by
+  refine sum_lt_sum (fun a _ ↦ ?_) ⟨j, mem_univ _, ?_⟩ <;> rw [hγ] <;> grind
+
+/-- Simultaneous exchange for the contents of two flagged tableaux. -/
+theorem flagged_symmetric_exchange (lam mu a b : Fin m → ℕ)
+    (hn : 0 < n) (hl : Antitone lam) (hm : Antitone mu)
+    (ha : ∀ r, 1 ≤ a r) (hb : ∀ r, b r ≤ n)
+    {α β : Fin n →₀ ℕ} {i : Fin n} :
+    let S := (flaggedSkewSchurFin ℝ n lam mu a b).support
+    α ∈ S → β ∈ S → β i < α i →
+      ∃ j, α j < β j ∧ α - Finsupp.single i 1 + Finsupp.single j 1 ∈ S ∧
+        β - Finsupp.single j 1 + Finsupp.single i 1 ∈ S :=
+  fun hα hβ hi ↦ symmetric_exchange (flagged_support_exchange lam mu a b hn hl hm ha hb) hα hβ hi
+
 end FlaggedSkewSchur

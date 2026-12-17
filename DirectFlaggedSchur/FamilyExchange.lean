@@ -33,19 +33,7 @@ variable {J : Type} [Fintype J] {n : ℕ}
 /-- A content coefficient counts the columns containing the given letter. -/
 theorem columnContent_apply (X : J → Finset (Fin n)) (i : Fin n) :
     columnContent X i = ∑ s, if i ∈ X s then 1 else 0 := by
-  simp only [columnContent, Finsupp.finsetSum_apply]
-  apply Finset.sum_congr rfl
-  intro s _
-  by_cases hi : i ∈ X s
-  · rw [ite_eq_left hi, Finset.sum_eq_single i]
-    · exact Finsupp.single_eq_same
-    · intro j _ hj
-      exact Finsupp.single_eq_of_ne hj.symm
-    · simp [hi]
-  · rw [ite_eq_right hi]
-    apply Finset.sum_eq_zero
-    intro j hj
-    exact Finsupp.single_eq_of_ne (fun he ↦ hi (he.symm ▸ hj))
+  simp only [columnContent, Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_ite_eq']
 
 /-- An update exchanges the old summand for the new summand. -/
 private theorem sum_update_add_old {A M : Type} [DecidableEq J] [AddCommMonoid M]
@@ -72,81 +60,54 @@ theorem family_exchange (P : J → Finset (Fin n) → Prop)
         Finsupp.single j 1 := by
   classical
   let dist (Z : J → Finset (Fin n)) := ∑ s, (Z s \ Y s).card
-  let target := ∃ j, columnContent X j < columnContent Y j ∧ ∃ Z : J → Finset (Fin n),
-    (∀ s, P s (Z s)) ∧ columnContent Z = columnContent X - Finsupp.single i 1 +
-      Finsupp.single j 1
-  change target
-  suffices advance : ∀ d (Z : J → Finset (Fin n)) (j : Fin n), dist Z = d →
-      (∀ s, P s (Z s)) →
-      columnContent Z + Finsupp.single i 1 = columnContent X + Finsupp.single j 1 → target from
-    advance (dist X) X i rfl hx rfl
-  intro d
-  induction d using Nat.strong_induction_on with
-  | h d ih =>
-    intro Z j hd hZ hcontent
-    by_cases hj : columnContent X j < columnContent Y j
-    · have hle : Finsupp.single i 1 ≤ columnContent X := Finsupp.single_le_iff.mpr (by lia)
-      refine ⟨j, hj, Z, hZ, add_right_cancel (b := Finsupp.single i 1) ?_⟩
-      calc
-        columnContent Z + Finsupp.single i 1 = columnContent X + Finsupp.single j 1 := hcontent
-        _ = columnContent X - Finsupp.single i 1 + Finsupp.single j 1 + Finsupp.single i 1 := by
-          rw [add_right_comm, tsub_add_cancel_of_le hle]
-    have hexcess : columnContent Y j < columnContent Z j := by
-      have he := DFunLike.congr_fun hcontent j
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same] at he
-      by_cases hji : j = i
-      · subst j
-        simp only [Finsupp.single_eq_same, add_right_cancel_iff] at he
-        rwa [he]
-      · rw [Finsupp.single_eq_of_ne hji, add_zero] at he
-        lia
-    have hs : ∃ s, j ∈ Z s ∧ j ∉ Y s := by
-      by_contra! hn
-      apply (not_le_of_gt hexcess)
-      rw [columnContent_apply, columnContent_apply]
-      apply Finset.sum_le_sum
-      intro s _
-      by_cases hjs : j ∈ Z s
-      · simp [hjs, hn s hjs]
-      · simp [hjs]
-    obtain ⟨s, hjZ, hjY⟩ := hs
-    obtain ⟨t, htY, htZ, ht⟩ := h s (Z s) (Y s) (hZ s) (hy s) j hjZ hjY
-    let W := insert t ((Z s).erase j)
-    let Z' := Function.update Z s W
-    have hZ' (q : J) : P q (Z' q) := by
-      by_cases hqs : q = s
-      · subst q
-        simpa [Z', W] using ht
-      · simpa [Z', hqs] using hZ q
-    let c (U : Finset (Fin n)) : Fin n →₀ ℕ := ∑ l ∈ U, Finsupp.single l 1
-    have hlocal : c W + Finsupp.single j 1 = c (Z s) + Finsupp.single t 1 := by
-      have hnot : t ∉ (Z s).erase j := fun he ↦ htZ (Finset.mem_of_mem_erase he)
-      dsimp only [c, W]
-      rw [Finset.sum_insert hnot, add_assoc, Finset.sum_erase_add _ _ hjZ, add_comm]
-    have hchange : columnContent Z' + c (Z s) = columnContent Z + c W :=
-      sum_update_add_old Z s W (fun _ U ↦ c U)
-    have hcount : columnContent Z' + Finsupp.single j 1 =
-        columnContent Z + Finsupp.single t 1 := by
-      apply add_right_cancel (b := c (Z s))
-      calc
-        _ = (columnContent Z' + c (Z s)) + Finsupp.single j 1 := by ac_rfl
-        _ = columnContent Z + (c W + Finsupp.single j 1) := by rw [hchange, add_assoc]
-        _ = _ := by rw [hlocal]; ac_rfl
-    have hcontent' : columnContent Z' + Finsupp.single i 1 =
-        columnContent X + Finsupp.single t 1 := by
-      apply add_right_cancel (b := Finsupp.single j 1)
-      calc
-        _ = (columnContent Z' + Finsupp.single j 1) + Finsupp.single i 1 := by ac_rfl
-        _ = (columnContent Z + Finsupp.single i 1) + Finsupp.single t 1 := by rw [hcount]; ac_rfl
-        _ = _ := by rw [hcontent]; ac_rfl
-    have hdist : dist Z' + (Z s \ Y s).card = dist Z + (W \ Y s).card :=
-      sum_update_add_old Z s W (fun q U ↦ (U \ Y q).card)
-    have hdrop : (W \ Y s).card < (Z s \ Y s).card := by
-      have hmem : j ∈ Z s \ Y s := Finset.mem_sdiff.mpr ⟨hjZ, hjY⟩
-      have hpos : 0 < (Z s \ Y s).card := Finset.card_pos.mpr ⟨j, hmem⟩
-      dsimp only [W]
-      rw [Finset.insert_sdiff_of_mem _ htY, Finset.erase_sdiff_comm, Finset.card_erase_of_mem hmem]
-      lia
-    exact ih (dist Z') (by lia) Z' t rfl hZ' hcontent'
+  -- Minimize the number of entries outside their target columns, allowing
+  -- the replacement letter j to vary. Initially j = i works.
+  have ex : ∃ d, ∃ (Z : J → Finset (Fin n)) (j : Fin n), dist Z = d ∧
+      (∀ s, P s (Z s)) ∧ columnContent Z + Finsupp.single i 1 =
+        columnContent X + Finsupp.single j 1 := ⟨dist X, X, i, rfl, hx, rfl⟩
+  obtain ⟨Z, j, hd, hZ, hcontent⟩ := Nat.find_spec ex
+  suffices hj : columnContent X j < columnContent Y j by
+    have hle : Finsupp.single i 1 ≤ columnContent X := Finsupp.single_le_iff.mpr (by lia)
+    refine ⟨j, hj, Z, hZ, add_right_cancel (b := Finsupp.single i 1) ?_⟩
+    rw [hcontent, add_right_comm _ (Finsupp.single j 1) (Finsupp.single i 1),
+      tsub_add_cancel_of_le hle]
+  by_contra hj
+  have hexcess : columnContent Y j < columnContent Z j := by
+    have he := DFunLike.congr_fun hcontent j
+    simp only [Finsupp.add_apply, Finsupp.single_apply, ite_true] at he
+    split at he <;> lia
+  rw [columnContent_apply, columnContent_apply] at hexcess
+  obtain ⟨s, _, hs⟩ := Finset.exists_lt_of_sum_lt hexcess
+  obtain ⟨hjZ, hjY⟩ : j ∈ Z s ∧ j ∉ Y s := by split_ifs at hs <;> grind
+  obtain ⟨t, htY, htZ, ht⟩ := h s (Z s) (Y s) (hZ s) (hy s) j hjZ hjY
+  let W := insert t ((Z s).erase j)
+  let Z' := Function.update Z s W
+  have hZ' (q : J) : P q (Z' q) := by
+    by_cases hqs : q = s
+    · subst q
+      simpa [Z', W] using ht
+    · simpa [Z', hqs] using hZ q
+  let c (U : Finset (Fin n)) : Fin n →₀ ℕ := ∑ l ∈ U, Finsupp.single l 1
+  have hlocal : c W + Finsupp.single j 1 = c (Z s) + Finsupp.single t 1 := by
+    have hnot : t ∉ (Z s).erase j := fun he ↦ htZ (Finset.mem_of_mem_erase he)
+    dsimp only [c, W]
+    rw [Finset.sum_insert hnot, add_assoc, Finset.sum_erase_add _ _ hjZ, add_comm]
+  have hchange : columnContent Z' + c (Z s) = columnContent Z + c W :=
+    sum_update_add_old Z s W (fun _ U ↦ c U)
+  have hcontent' : columnContent Z' + Finsupp.single i 1 =
+      columnContent X + Finsupp.single t 1 := by
+    ext k
+    have h₁ := DFunLike.congr_fun hchange k
+    have h₂ := DFunLike.congr_fun hlocal k
+    have h₃ := DFunLike.congr_fun hcontent k
+    simp only [Finsupp.add_apply] at h₁ h₂ h₃ ⊢
+    lia
+  have hdist : dist Z' + (Z s \ Y s).card = dist Z + (W \ Y s).card :=
+    sum_update_add_old Z s W (fun q U ↦ (U \ Y q).card)
+  have hdrop : (W \ Y s).card < (Z s \ Y s).card := by
+    unfold W
+    rw [Finset.insert_sdiff_of_mem _ htY, Finset.erase_sdiff_comm]
+    exact Finset.card_erase_lt_of_mem (Finset.mem_sdiff.mpr ⟨hjZ, hjY⟩)
+  exact Nat.find_min ex (show dist Z' < Nat.find ex by lia) ⟨Z', t, rfl, hZ', hcontent'⟩
 
 end FlaggedSkewSchur

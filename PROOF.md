@@ -15,7 +15,24 @@ We prove support exchange in [Columns](DirectFlaggedSchur/Columns.lean).
 A tableau gives a set of letters for each column. Conversely, after we
 fill columns independently, sorting each row preserves the strict
 column inequalities. This identifies the support with sums of column
-contents. We prove exchange first for one column and then for a family.
+contents. We first prove exchange within one column.
+
+For [a family of columns](DirectFlaggedSchur/FamilyExchange.lean),
+let $X,Y$ have contents $\alpha,\beta$ with $\alpha_i>\beta_i$.
+Consider all feasible families $Z$ of content $\alpha-e_i+e_j$,
+where $j$ may vary. We can take $Z=X$ and $j=i$. Choose $Z$ and $j$
+to minimize $\sum_s |Z_s\setminus Y_s|$.
+
+If $\alpha_j\geq\beta_j$, then $Z$ contains more copies of $j$ than
+$Y$ does, even when $j=i$. Hence $j\in Z_s\setminus Y_s$ for some
+column $s$. By exchange in that column we can replace $j$ with a
+letter in $Y_s\setminus Z_s$. This decreases the sum, a contradiction.
+Thus $\alpha_j<\beta_j$.
+
+This proves the exchange condition used by the main theorem.
+In `flagged_symmetric_exchange` we prove the stronger statement that
+for some $j$ with $\alpha_j<\beta_j$, both $\alpha-e_i+e_j$ and
+$\beta-e_j+e_i$ belong to the support.
 
 The theorem `weakFlagTheorem_of_marked` reduces the goal to
 `WeightedMarkedTheorem` in [LetterSlice](DirectFlaggedSchur/LetterSlice.lean).
@@ -168,17 +185,29 @@ disconnected graph, `counts_of_not_cutConnected` in
 [CutSquare](DirectFlaggedSchur/CutSquare.lean) gives the common height
 threshold and the multiplicities on the tall columns.
 
-If the upper two ranks are disconnected, we factor out the weighted
-count on the short columns in [SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean).
+To factor the marked matrix, we first determine the contents of the
+two parts. Let $Z$ be the tight set, with $k$ tall columns and $s$
+cells in short columns. Fix the two requests in a nonzero entry.
+The marks lie in tall columns and the extra letters lie outside $Z$.
+Thus the ordinary filling contains exactly $s+k|Z|$ letters from $Z$.
+Each letter in $Z$ occurs at most $k$ times in the tall part. Each other
+letter occurs there at most as often as in the entire filling.
+The sum of these bounds is the total number of letters minus $s$,
+exactly the number of letters in tall columns. Thus every bound
+is attained, as we prove in
+[`Tight.split_counts`](DirectFlaggedSchur/SplitCounts.lean).
+
+We factor out the weighted count on the short columns in
+[SplitMatrix](DirectFlaggedSchur/SplitMatrix.lean).
 By [ShortBoundary](DirectFlaggedSchur/ShortBoundary.lean), removing
 the short columns creates no new corners. In `markedMatrix_delete` we
 keep every letter and exactly the corner indices in tall columns.
 The common factor is positive if the original matrix is nonzero.
 We check the row inequalities where a short column meets a tall one.
 
-For a repeated mark we apply the corner argument twice. Let $Z$ be the
-tight set. After both marked cells are removed, the column of the second
-cell must still contain every letter of $Z$ in any contributing filling.
+For a repeated mark we apply the corner argument twice. After both
+marked cells are removed, the column of the second cell must still
+contain every letter of $Z$ in any contributing filling.
 Just before we remove that cell, its column therefore has more than
 $|Z|$ cells. It is still tall, so `newlyExposed_of_tall_letters` shows
 that the second cell is also a corner when we restore the short columns.

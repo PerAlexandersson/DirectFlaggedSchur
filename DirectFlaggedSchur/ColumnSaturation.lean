@@ -67,6 +67,17 @@ private theorem card_letterColumns (hT : Semistandard T) (z : Fin n) :
     obtain ⟨x, hc, he⟩ := mem_columnLetters.mp (mem_filter.mp hj).2
     exact ⟨x, mem_filter.mpr ⟨mem_univ _, he⟩, hc⟩
 
+private theorem columnContent_eq (h : Semistandard T) (z : Fin n) :
+    columnContent (columnLetters T) z = multiplicity T z := by
+  rw [columnContent_apply]
+  exact (Finset.sum_boole (R := ℕ) _ _).trans (card_letterColumns h z)
+
+/-- Reading each column as a set preserves both its height and the total content. -/
+theorem Semistandard.column_placement (h : Semistandard T) :
+    ∃ X : Fin w → Finset (Fin n), (∀ j, (X j).card = height S j) ∧
+      columnContent X = Finsupp.equivFunOnFinite.symm (multiplicity T) :=
+  ⟨columnLetters T, card_columnLetters h, Finsupp.ext (columnContent_eq h)⟩
+
 /-- A semistandard filling of cells in `J` exhibiting at least `J.card` copies of
 each letter in `Z` has every one of those letters in each column of `J`. -/
 theorem Semistandard.hasLetters {J : Finset (Fin w)} {Z : Finset (Fin n)}
@@ -108,9 +119,7 @@ theorem tight_filling {D : Finset (Cell m w)} {γ : Fin n → ℕ} {Z : Finset (
     (∀ z ∈ Z, multiplicity T z = γ z) ∧ short D Z.card ⊆ S ∧
       (∀ x : S, x.val ∈ short D Z.card → T x ∈ Z) ∧
       HasLetters (tallCols D Z.card) Z T := by
-  have hcontent (z : Fin n) : columnContent (columnLetters T) z = multiplicity T z := by
-    rw [columnContent_apply]
-    exact (Finset.sum_boole (R := ℕ) _ _).trans (card_letterColumns hT z)
+  have hcontent := columnContent_eq hT
   obtain ⟨he, hshort, htall⟩ := tight_content (columnLetters T) (height D) γ Z
     (fun j ↦ (card_columnLetters hT j).le.trans (height_mono hs j))
     (fun z ↦ (hg z).trans_eq (hcontent z).symm) ht

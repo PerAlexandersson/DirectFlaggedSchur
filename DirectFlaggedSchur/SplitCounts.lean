@@ -47,6 +47,32 @@ theorem tall_letters (ha : A ⊆ tall D Z.card) {T : A → Fin n}
   intro z hz
   simp [hm, tallContent, hz]
 
+/-- The tall multiplicities attain their upper bounds since their sum does.
+Only the tall filling needs to be semistandard. -/
+theorem Tight.split_counts (h : Tight D γ Z)
+    {U : ↥(short D Z.card) → Fin n} {T : A → Fin n}
+    (ha : A ⊆ tall D Z.card) (ht : Semistandard T)
+    (hc : multiplicity U + multiplicity T = γ) :
+    multiplicity U = shortContent D γ Z ∧ multiplicity T = tallContent D γ Z := by
+  have bound (z : Fin n) : multiplicity T z ≤ tallContent D γ Z z := by
+    by_cases hz : z ∈ Z
+    · rw [tallContent, ite_eq_left hz]
+      exact ht.multiplicity_le (fun x ↦ (mem_filter.mp (ha x.property)).2) z
+    · rw [tallContent, ite_eq_right hz, ← hc, Pi.add_apply]
+      exact Nat.le_add_left _ _
+  have total : ∑ i, multiplicity T i = ∑ i, tallContent D γ Z i := by
+    apply add_left_cancel (a := (short D Z.card).card)
+    rw [h.sum_tallContent, ← sum_multiplicity U, ← sum_add_distrib]
+    exact sum_congr rfl fun i _ ↦ congrFun hc i
+  have he : multiplicity T = tallContent D γ Z :=
+    funext fun i ↦ (sum_eq_sum_iff_of_le (fun z _ ↦ bound z)).mp total i (mem_univ i)
+  refine ⟨?_, he⟩
+  rw [he] at hc
+  funext i
+  have hi := congrFun hc i
+  simp only [Pi.add_apply, shortContent, tallContent] at hi ⊢
+  split at * <;> lia
+
 theorem split_counts {U : ↥(short D Z.card) → Fin n} {T : A → Fin n}
     (ha : A ⊆ tall D Z.card) (ht : Semistandard T) (hz : ∀ x, U x ∈ Z)
     (hall : HasLetters (tallCols D Z.card) Z T)

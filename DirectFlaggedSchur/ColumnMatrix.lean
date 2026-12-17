@@ -8,6 +8,7 @@ module
 public import DirectFlaggedSchur.ColumnCorners
 public import DirectFlaggedSchur.ColumnCompression
 import DirectFlaggedSchur.ColumnFillings
+import DirectFlaggedSchur.MarkedSymm
 import DirectFlaggedSchur.WeightedSupport
 
 /-! # The marked bound after closing gaps between columns -/
@@ -43,19 +44,15 @@ theorem markedMatrix_colMap (i j : Request S n) :
 theorem MarkedBound.colMap (h : MarkedBound S (colFactors e q) γ) :
     MarkedBound (S.map (FlaggedSkewSchur.colMap e)) q γ := by
   let E := colRequest (n := n) e S
-  have he (x y : Request (S.map (FlaggedSkewSchur.colMap e)) n → ℝ) :
-      x ⬝ᵥ markedMatrix (S.map (FlaggedSkewSchur.colMap e)) q γ *ᵥ y =
-        (x ∘ E) ⬝ᵥ markedMatrix S (colFactors e q) γ *ᵥ (y ∘ E) := by
-    symm
-    unfold dotProduct mulVec
-    refine Fintype.sum_equiv E _ _ fun i ↦ ?_
-    apply congrArg (x (E i) * ·)
-    refine Fintype.sum_equiv E _ _ fun j ↦ ?_
-    exact congrArg (· * y (E j)) (markedMatrix_colMap e S q γ i j).symm
-  intro x y hx
-  rw [he] at hx
-  rw [he, he, he]
-  exact h _ _ hx
+  have he : markedMatrix (S.map (FlaggedSkewSchur.colMap e)) q γ =
+      (markedMatrix S (colFactors e q) γ).submatrix E.symm E.symm := by
+    refine Matrix.ext fun i j ↦ ?_
+    obtain ⟨i, rfl⟩ := E.surjective i
+    obtain ⟨j, rfl⟩ := E.surjective j
+    simpa only [submatrix_apply, Equiv.symm_apply_apply] using markedMatrix_colMap e S q γ i j
+  unfold MarkedBound
+  rw [he]
+  exact reverse_cauchy_schwarz_submatrix_equiv _ _ h
 
 /-- Apply the induction hypothesis to an arbitrary subfamily of columns.
 The smaller diagram is skew after compressing the column indices. -/

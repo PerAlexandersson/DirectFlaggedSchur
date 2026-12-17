@@ -44,24 +44,7 @@ private theorem split_valid_iff (hD : Skew D) (ht : Tight D γ Z)
   constructor
   · rintro ⟨hf, hm⟩
     obtain ⟨hu, ht', _⟩ := heq.mp hf
-    have hs : S ⊆ D := he ▸ union_subset (filter_subset _ _) (ha.trans (filter_subset _ _))
-    obtain ⟨_, _, hU, hT⟩ := tight_filling hs ht hf hm.ge
-    have huz (x : ↥(short D Z.card)) : U x ∈ Z := by
-      dsimp only [U]
-      rw [unionFillingsEquiv_apply_fst]
-      exact hU _ x.property
-    have hall : HasLetters (tallCols D Z.card) Z T := by
-      intro j hj z hz
-      obtain ⟨x, hx, hval⟩ := hT j hj z hz
-      have hxa : x.val ∈ A := by
-        have hxS := (congrArg (fun V : Finset (Cell m w) ↦ x.val ∈ V) he).mp x.property
-        exact (mem_union.mp hxS).resolve_left fun h ↦
-          (mem_tallCols.mp hj).not_ge (hx ▸ (mem_short.mp h).2)
-      refine ⟨⟨x.val, hxa⟩, hx, ?_⟩
-      dsimp only [T]
-      rw [unionFillingsEquiv_apply_snd]
-      exact hval
-    obtain ⟨hu', ht''⟩ := split_counts ha ht' huz hall ((multiplicity_union hd he F).symm.trans hm)
+    obtain ⟨hu', ht''⟩ := ht.split_counts ha ht' ((multiplicity_union hd he F).symm.trans hm)
     exact ⟨⟨hu, hu'⟩, ht', ht''⟩
   · rintro ⟨⟨hu, hmu⟩, ⟨hv, hmv⟩⟩
     refine ⟨heq.mpr ⟨hu, hv, ?_⟩, ?_⟩
